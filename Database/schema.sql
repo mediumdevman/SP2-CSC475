@@ -68,10 +68,7 @@ CREATE TABLE IF NOT EXISTS human_ratings (
     rater_id INTEGER NOT NULL REFERENCES raters(rater_id),
     energy REAL CHECK (energy BETWEEN 0 AND 1),
     happiness REAL CHECK (happiness BETWEEN 0 AND 1),
-    chillness REAL CHECK (chillness BETWEEN 0 AND 1),
-    coolness REAL CHECK (coolness BETWEEN 0 AND 1),
     warmth REAL CHECK (warmth BETWEEN 0 AND 1),
-    danceability REAL CHECK (danceability BETWEEN 0 AND 1),
 
     PRIMARY KEY (song_id, rater_id)
 );
@@ -82,10 +79,7 @@ SELECT song_id,
        COUNT(*)          AS n_raters,
        AVG(energy)       AS energy,
        AVG(happiness)    AS happiness,
-       AVG(chillness) AS chillness,
-       AVG(coolness) AS coolness,
        AVG(warmth) AS warmth,
-       AVG(danceability) AS danceability
 FROM human_ratings
 GROUP BY song_id;
 
@@ -100,10 +94,7 @@ CREATE TABLE IF NOT EXISTS song_scores (
     model_version  TEXT    NOT NULL DEFAULT 'v1',   -- e.g. 'ridge_v2', 'mlp_2026-11-20'
     energy         REAL CHECK (energy       BETWEEN 0 AND 1),
     happiness      REAL CHECK (happiness    BETWEEN 0 AND 1),
-    chillness      REAL CHECK (chillness    BETWEEN 0 AND 1),
-    coolness       REAL CHECK (coolness     BETWEEN 0 AND 1),
     warmth         REAL CHECK (warmth       BETWEEN 0 AND 1),
-    danceability   REAL CHECK (danceability BETWEEN 0 AND 1),
 
     PRIMARY KEY (song_id, system, model_version)
 );
@@ -129,10 +120,7 @@ CREATE TABLE IF NOT EXISTS playlists (
     model_version   TEXT,
     energy          REAL,  -- the photo's Weather Report (after context adjustment)
     happiness       REAL,
-    chillness       REAL,
-    coolness        REAL,
     warmth          REAL,
-    danceability    REAL
 );
  
 CREATE TABLE IF NOT EXISTS playlist_tracks (

@@ -8,7 +8,7 @@ import numpy as np
 
 DB_PATH = Path(__file__).with_name("weather_report.db")
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-DIMENSIONS = ("energy", "happiness", "chillness", "coolness", "warmth", "danceability")
+DIMENSIONS = ("energy", "happiness", "warmth")
 
 def connect(db_path=DB_PATH):
     """Open the DB with foreign keys on and rows accessible by column name."""
