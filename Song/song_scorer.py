@@ -1,17 +1,17 @@
 import laion_clap
-#import numpy as np
+import numpy as np
 import torch
-#import librosa
+import librosa
 import os
 import contextlib
+#from pydub import AudioSegment
 
 TEMPERATURE = 20
 
 with open(os.devnull, "w") as devnull:
     with contextlib.redirect_stdout(devnull):
-        model = laion_clap.CLAP_Module(enable_fusion=False)
-        model.load_ckpt() #pretrained checkpoint
-#music_audioset_epoch_15_esc_90.14.pt is for music specifically, check default against this eventually
+        model = laion_clap.CLAP_Module(enable_fusion=False, amodel= 'HTSAT-base')
+        model.load_ckpt("checkpoints/music_audioset_epoch_15_esc_90.14.pt") #pretrained checkpoint
 
 #zero-shot scoring
 
@@ -47,18 +47,42 @@ def song_to_vector(audio_path, prompt_embeds=None):
     if prompt_embeds is None: 
         prompt_embeds = text_embeds
 
+    #chunk song into 10 sec segments 
+    song, srate = librosa.load(audio_path, sr=48000, mono=True)
+    chunk_size = 10 * srate  # 10 seconds
+
+    chunks = []
+
+    for start in range(0, len(song), chunk_size):
+        segment = song[start:start + chunk_size]
+
+        if len(segment) < chunk_size:
+            padding = chunk_size - len(segment)
+            segment = np.pad(segment, (0, padding)) #pad with silence if needed
+
+        chunks.append(segment)
+
+    all_sims = {cat: [] for cat in prompt_embeds}
+
     with torch.no_grad():
-        audio_embed = model.get_audio_embedding_from_filelist([audio_path], use_tensor=True)
-        audio_embed = torch.nn.functional.normalize(audio_embed, dim=-1)
+
+        for chunk in chunks:
+            audio_tensor = torch.tensor(chunk, dtype=torch.float32)
+            audio_embeds = model.get_audio_embedding_from_data(x=[audio_tensor], use_tensor=True)
+            audio_embeds = torch.nn.functional.normalize(audio_embeds, dim=-1)
+
+            for cat in prompt_embeds:
+                similarities = audio_embeds @ prompt_embeds[cat].T
+                all_sims[cat].append(similarities.mean(dim=0))
 
         vibe_vector = {}
 
         for cat in prompt_embeds:
-            similarities = audio_embed @ prompt_embeds[cat].T
+            avg_similarities = torch.stack(all_sims[cat]).mean(dim=0)
 
             # Similarity to low and high prompts
-            low_sim = similarities[0, 0]
-            high_sim = similarities[0, 1]
+            low_sim = avg_similarities[0]
+            high_sim = avg_similarities[1]
 
             probabilities = torch.softmax(torch.stack([low_sim, high_sim])*TEMPERATURE, dim=0)
 
