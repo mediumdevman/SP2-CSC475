@@ -85,6 +85,7 @@ def extract_features(path):
         "noisiness": noisiness,             # warmth (low)
         "mode": mode,                       # happy
         "mode_strength": mode_strength,     # happy
+        "duration_sec": float(librosa.get_duration(y=y, sr=sr)),
     }
 
 
