@@ -7,7 +7,7 @@ and a short clip of that song plays.
   --songs DIR   score every song in DIR with librosa (cached, so only slow the first time)
                 leave it out to use the scores in Database/weather_report.db instead
   --play        play each clip out loud (macOS afplay); clips are always saved to demo_clips/
-  --pause       wait for Enter before each photo, so you can talk over it
+  --pause       wait for Enter before each photo, then open the photo and play its clips
   --unique      don't give the same song to two photos
   --stretch     rescale song scores so each axis spans the full 0-1 range
   --systems     which song scorers to compare (default librosa,clap; CLAP needs
@@ -165,7 +165,7 @@ def main():
     parser.add_argument("--systems", default="librosa,clap",
                         help="song scorers to compare, e.g. librosa,clap or just librosa")
     parser.add_argument("--play", action="store_true", help="play each clip (macOS)")
-    parser.add_argument("--pause", action="store_true", help="wait for Enter before each photo")
+    parser.add_argument("--pause", action="store_true", help="wait for Enter, then open each photo")
     parser.add_argument("--unique", action="store_true", help="never reuse a song within one system")
     parser.add_argument("--stretch", action="store_true",
                         help="rescale song scores so each axis spans 0-1 across the library")
@@ -193,6 +193,7 @@ def main():
     for n, photo in enumerate(args.photos, 1):
         if args.pause:
             input(f"\n[Enter] for photo {n}: {Path(photo).name} ")
+            subprocess.Popen(["open", str(photo)])   # show the photo in Preview while it's scored
         vector = photo_to_vector(photo)
 
         print(f"\n=== Photo {n}: {Path(photo).name}")
