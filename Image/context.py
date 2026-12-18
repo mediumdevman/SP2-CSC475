@@ -32,7 +32,7 @@ def get_context(path):
     gps_info  = exif.get_ifd(ExifTags.IFD.GPSInfo) 
 
     # get time data
-    taken   = exif_info.get(ExifTags.Base.DateTimeOriginal) 
+    taken = exif_info.get(ExifTags.Base.DateTimeOriginal) 
     try: 
         taken_formatted = datetime.strptime(taken.strip(), "%Y:%m:%d %H:%M:%S")
         for_request = taken_formatted.strftime("%Y-%m-%d")

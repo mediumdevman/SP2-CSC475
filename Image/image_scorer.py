@@ -14,11 +14,11 @@ tokenizer = open_clip.get_tokenizer("ViT-B-32")
 context = tokenizer(["a photo of an indoor scene inside a room, with walls and a ceiling", "a photo of an outdoor scene with open sky, trees or a street"])
 
 # the two "temperature" contexts. Is the photo outside and warm or inside and warm in a cozy way
-text_temp1 = tokenizer(["a photo that is cold and stark, with blue and grey colours", "a photo that is warm and cozy, with soft colours and light"])
+text_temp1 = tokenizer(["a photo that is cold and stark, with blue and grey colours", "a photo that is warm and cozy, with soft colours, orange tones, and warm light"])
 text_temp2 = tokenizer(["a photo that shows a cloudy, rainy day", "a photo that shows a clear, sunny day"])
 
 # check for energy and and vibe of the scene 
-text_vibe = tokenizer(["a photo of a sad, lonely moment", "a photo of a happy, joyful moment"])
+text_vibe = tokenizer(["a photo of a sad, lonely moment", "a photo of a happy, joyful moment"]) # change jack
 text_energy = tokenizer(["a photo of a peaceful and calm scene", "a photo of an energetic, lively scene"])
 
 with torch.no_grad():
