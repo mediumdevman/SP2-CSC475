@@ -1,0 +1,49 @@
+% ----------------------------------------------------------------
+% Individual section -- Jackson MacNeil
+% Components: C1 (CLIP image scorer), C2 (context module), integration
+% Write in your own words; keep it to about a column.
+% ----------------------------------------------------------------
+\subsection{Jackson MacNeil}\label{sec:role_jackson}
+
+\textbf{Role.} Owner of the photo side (C1 image scorer, C2 weather context) and
+of integration: the shared interfaces, the end-to-end pipeline and the demo.
+
+\textbf{What I built.}
+\texttt{Image/image\_scorer.py}: zero-shot CLIP scoring with paired prompts per
+axis, indoor/outdoor routing for warmth and the choice of softmax scales
+(\secref{sec:clip}). \texttt{Image/context.py}: EXIF time and GPS reading,
+Open-Meteo weather lookup and the warmth adjustment (\secref{sec:context}).
+The 30-photo labelled test set and its evaluation (\tabref{tab:d5}).
+\texttt{interfaces.md} and \texttt{weather\_report.py}, which connect every
+component into one command, and \texttt{demo.py} for the live code demo.
+\todo{Jackson: anything else, e.g.\ presentation, report editing, running the studies.}
+
+\begin{table}[!htb]
+\centering\footnotesize
+\begin{tabular}{@{}llp{0.5\columnwidth}l@{}}
+\toprule
+ID & Tier & Performance indicator & Status \\
+\midrule
+D1 & Basic    & Run CLIP locally; photo--prompt similarity & \stDone \\
+D2 & Basic    & Prompt sets per axis; 0--1 vector per photo & \stDone \\
+D3 & Basic    & Shared interfaces between components & \stDone \\
+D4 & Basic    & Stub pipeline end to end on fake data & \stDone \\
+D5 & Expected & 30 photo test set; correlation with team ratings & \stDone \\
+D6 & Expected & Weather/time context (EXIF + Open-Meteo) & \stDone \\
+D7 & Expected & Single command: photo + length $\rightarrow$ playlist & \stDone \\
+D8 & Advanced & Compare prompt strategies and CLIP model sizes & \stPart \\
+D9 & Advanced & Listening study, 8--10 participants & \stPart \\
+\bottomrule
+\end{tabular}
+\caption{Jackson MacNeil -- final performance indicators.}
+\label{tab:pi_jackson}
+\end{table}
+
+\textbf{Notes on status.} D8: prompt strategies were compared
+(\tabref{tab:warmth}) but other CLIP model sizes were not. D9: instead of an
+outside listening study we ran the smaller blind photo-to-song study with the
+three of us (\secref{sec:evalpicks}). \todo{Jackson: check and edit.}
+
+\textbf{Reflection.} \todo{Jackson: 2--4 sentences in your own words: the hardest part,
+what you learned about CLIP and zero-shot scoring, and what you would do
+differently.}

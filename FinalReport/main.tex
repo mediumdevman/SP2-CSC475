@@ -1,0 +1,563 @@
+% =================================================================
+%  Weather Report -- FINAL Report (CSC 475, ISMIR 2024 template)
+%
+%  HOW WE EDIT THIS TOGETHER
+%   * Shared sections live in this file.
+%   * Each person's individual section (role + contributions) is its own
+%     file in sections/ so we don't get merge conflicts:
+%        sections/role_jackson.tex
+%        sections/role_brooklynn.tex
+%        sections/role_jaiya.tex
+%   * Results for Tables 3 and 4 come from the two spreadsheets in
+%     Evaluation/ (song_labels.csv, photo_picks.csv): copy the numbers in.
+%   * Anything in red [TODO: ...] must be filled in or deleted before we
+%     submit. Search the PDF for "TODO".
+%   * Build:  latexmk -pdf main.tex   (or upload the folder to Overleaf)
+%   * EVERY member submits the same PDF on Brightspace, then emails the prof.
+% =================================================================
+
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{ismir,amsmath,amssymb,cite,url}
+% Remove ISMIR's CC-BY publication notice (this is a class report, not an ISMIR paper).
+\renewcommand{\permission}{}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+
+% Red placeholder for things still to fill in. Delete all before submitting.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+% Status marks for performance-indicator tables
+\newcommand{\stDone}{Done}
+\newcommand{\stPart}{Partial}
+\newcommand{\stNone}{Not done}
+
+\title{Weather Report: Context-Aware Playlist Generation from Photos}
+
+\threeauthors
+  {Jaiya Chauhan} {University of Victoria \\ {\small\tt jaiyachauhan@uvic.ca}}
+  {Jackson MacNeil} {University of Victoria \\ {\small\tt jacksonmacneil@uvic.ca}}
+  {Brooklynn Nelson} {University of Victoria \\ {\small\tt brooklynnn@uvic.ca}}
+
+\def\authorname{J. MacNeil, B. Nelson, and J. Chauhan}
+
+\sloppy
+
+\begin{document}
+
+\maketitle
+
+% -----------------------------------------------------------------
+\begin{abstract}
+\emph{Weather Report} turns a photo of the user's surroundings into a playlist
+that matches how the scene feels. Photos and songs are placed in one shared
+three-dimensional \emph{vibe space} with axes \emph{warmth}, \emph{happiness}
+and \emph{energy}, each scored from 0 to 1, and a playlist is built from the
+songs nearest to the photo. Photos are scored zero-shot with CLIP using pairs
+of opposing text prompts, routed by whether the scene is indoors or outdoors,
+and warmth is adjusted with the real weather at the photo's time and place.
+Songs are scored three ways: zero-shot with CLAP (System~A), with hand-set rules
+over librosa features (System~B), and with a model trained on librosa features
+and CLAP embeddings (System~C). The full pipeline runs end to end from one
+command. On a 30-photo test set the image scorer reaches a Spearman correlation
+of 0.79 with our labels for energy, and real weather raises warmth's correlation
+from 0.52 to 0.60. \todo{Jackson: one sentence with the headline song / photo-to-song
+result from Tables~\ref{tab:songs} and~\ref{tab:picks}.} A case study on a
+15-song library shows that the rule-based scores sit in a narrow middle band
+while CLAP's saturate at the extremes, which motivates combining them.
+\end{abstract}
+
+% -----------------------------------------------------------------
+\section{Introduction}\label{sec:intro}
+
+Most streaming platforms build playlists from listening history. They do not
+look at where the listener is or what the moment feels like. \emph{Weather
+Report} fills that gap: the user uploads a photo and a desired playlist length,
+and the system returns a playlist whose mood matches the scene, using the real
+weather when the photo's metadata allows it.
+
+The core design decision is that \textbf{images and songs are described on the
+same scale}. Each is a point $(w,h,e)\in[0,1]^3$:
+\emph{warmth} (cold, grey and stark vs.\ sunny, cozy and inviting),
+\emph{happiness} (sad vs.\ joyful) and \emph{energy} (calm vs.\ lively).
+Happiness and energy correspond to the valence and arousal axes of Russell's
+circumplex model~\cite{russell1980circumplex}. Warmth is our own addition,
+inspired by listening to cozy music in a warm room on a cold day. Playlist
+generation then becomes a nearest-neighbour search with a length constraint.
+
+Two scope decisions shaped the project. First, instead of training an
+LLark-scale model~\cite{gardner2024llark}, ``our own model'' is a lightweight
+regressor over librosa features and pretrained CLAP
+embeddings~\cite{wu2023laionclap}. Second, Spotify no longer provides audio
+features or preview clips to new developer applications, so we analyse audio we
+can obtain directly (personal files and MTG-Jamendo~\cite{bogdanov2019jamendo}).
+
+Our contributions are: (1) a working photo-to-playlist pipeline with a shared
+vibe space; (2) an indoor/outdoor-routed CLIP warmth scorer with real-weather
+context; (3) a comparison of zero-shot, rule-based and learned song scorers
+against human labels; and (4) a direct test of whether the song the system picks
+for a photo is the song people would pick.
+
+% -----------------------------------------------------------------
+\section{Related Work}\label{sec:related}
+
+\textbf{Music emotion recognition.}
+Most music emotion recognition models emotion in the valence--arousal
+plane~\cite{russell1980circumplex}. Perceived emotion is linked to tempo, mode,
+loudness and timbre~\cite{kim2010mer,panda2023features}, and DEAM provides
+continuous valence/arousal annotations for benchmarking~\cite{aljanaki2017deam}.
+Our feature extractor uses librosa~\cite{mcfee2015librosa} and follows classic
+content-based MIR~\cite{tzanetakis2002genre}, with dynamic-programming beat
+tracking~\cite{ellis2007beat} and key estimation by correlating chroma with the
+Krumhansl--Kessler profiles~\cite{krumhansl1990cognitive}.
+
+\textbf{Joint embeddings of media and text.}
+CLIP~\cite{radford2021clip} embeds images and text in one space, trained on
+400 million image--caption pairs, so an image can be classified zero-shot by
+comparing it with written prompts. Its authors note that prompt wording strongly
+affects accuracy. CLAP~\cite{elizalde2023clap,wu2023laionclap} applies the same
+contrastive idea to audio and text, and MuLan~\cite{huang2022mulan} pairs music
+with free-text annotations. LLark~\cite{gardner2024llark} connects music encoders
+to a large language model; it is out of scope but inspired the project.
+
+\textbf{Image--music matching and playlists.}
+The closest prior work maps images and music into valence--arousal space and
+matches them there (IMEMNet)~\cite{zhao2020imemnet}; MMVA extends this with CLIP
+image features and musical captions~\cite{choi2025mmva}. We share the idea of
+matching in an emotion space, but use interpretable zero-shot axes, add warmth,
+and add environmental context. Context-aware recommendation is surveyed
+in~\cite{kaminskas2012contextual} and playlist generation
+in~\cite{bonnin2014playlists}.
+
+% -----------------------------------------------------------------
+\section{System Overview}\label{sec:system}
+
+\figref{fig:pipeline} shows the pipeline. It has six components (C1--C6),
+owned two per person (\secref{sec:roles}). All code is Python~3.11 using
+\texttt{open\_clip}, \texttt{laion\_clap}, \texttt{librosa},
+\texttt{scikit-learn}~\cite{pedregosa2011sklearn} and SQLite. Every component
+passes the same format: a dictionary with keys \emph{warmth}, \emph{happiness}
+and \emph{energy}, each a float in $[0,1]$. The whole chain runs with
+\texttt{python weather\_report.py photo.HEIC --minutes 30}; \texttt{demo.py}
+shows the single best song for each of several photos, plays a clip of it, and
+compares song scorers side by side.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              minimum height=8mm, inner sep=3pt, fill=white},
+  io/.style={box, fill=black!10},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  % image branch (top row)
+  \node[io]  (photo) at (0,0)     {Photo};
+  \node[box] (clip)  at (3.1,0.55)  {C1: CLIP image scorer\\(indoor/outdoor routing)};
+  \node[box] (ctx)   at (3.1,-0.65) {C2: Context module\\(EXIF time/GPS + weather)};
+  \node[box] (ivec)  at (6.6,0)   {Image vector\\$(w,h,e)$};
+  % audio branch (bottom row)
+  \node[io]  (audio) at (0,-2.7)  {Song audio};
+  \node[box] (lib)   at (3.1,-2.15) {C3: librosa features};
+  \node[box] (clap)  at (3.1,-3.25) {CLAP zero-shot\\+ embeddings};
+  \node[box] (model) at (6.6,-2.7)  {C5: Song scorer\\(System A, B or C)};
+  \node[io]  (labels) at (6.6,-4.05) {C4: Human labels};
+  \node[box] (db)    at (9.6,-2.7)  {C6: SQLite DB\\(song vectors)};
+  % matching (right)
+  \node[io]  (mins)  at (9.6,-1.35) {Length $T$};
+  \node[box] (match) at (12.3,-1.35) {C6: Matcher +\\duration fit};
+  \node[io]  (out)   at (15.0,-1.35) {Playlist\\(\texttt{.m3u})};
+  % arrows
+  \draw[arr] (photo.east) -- ++(0.35,0) |- (clip.west);
+  \draw[arr] (photo.east) -- ++(0.35,0) |- (ctx.west);
+  \draw[arr] (clip.east) -- ++(0.3,0) |- (ivec.west);
+  \draw[arr] (ctx.east)  -- ++(0.3,0) |- (ivec.west);
+  \draw[arr] (audio.east) -- ++(0.35,0) |- (lib.west);
+  \draw[arr] (audio.east) -- ++(0.35,0) |- (clap.west);
+  \draw[arr] (lib.east)  -- ++(0.3,0) |- (model.west);
+  \draw[arr] (clap.east) -- ++(0.3,0) |- (model.west);
+  \draw[arr] (labels) -- (model);
+  \draw[arr] (model) -- (db);
+  \draw[arr] (ivec.east) -| (match.north);
+  \draw[arr] (db.east) -| (match.south);
+  \draw[arr] (mins) -- (match);
+  \draw[arr] (match) -- (out);
+\end{tikzpicture}
+\caption{The \emph{Weather Report} pipeline. Grey boxes are inputs and outputs.
+Photos and songs are both mapped to a warmth/happiness/energy vector and matched
+in that shared space.}
+\label{fig:pipeline}
+\end{figure*}
+
+% -----------------------------------------------------------------
+\section{Methods}\label{sec:methods}
+
+\subsection{Zero-Shot Image Scoring (C1)}\label{sec:clip}
+
+We use CLIP ViT-B/32 with LAION-2B weights through \texttt{open\_clip}. The
+photo and each text prompt are embedded and L2-normalised, and each axis is
+scored by one pair of opposing prompts $(t^-,t^+)$, for example ``a photo of a
+sad, lonely moment'' vs.\ ``a photo of a happy, joyful moment''. With image
+embedding $v$ and scale $s$, the score is the softmax probability of the
+positive prompt:
+\begin{equation}
+p = \frac{\exp(s\,\cos(v,t^+))}{\exp(s\,\cos(v,t^-)) + \exp(s\,\cos(v,t^+))}.
+\label{eq:pair}
+\end{equation}
+Scoring each pair separately keeps the axes independent, so a photo can be both
+happy \emph{and} calm. Raw CLIP similarities differ by only a few hundredths, so
+the scale controls how decisive the score is: CLIP's default of 100 pushed most
+photos to 0 or 1, and we use $s=25$ for the mood axes and $s=50$ for the
+indoor/outdoor decision.
+
+Warmth proved hardest (\tabref{tab:warmth}). Colour-temperature prompts called a
+blue-sky beach ``cold'', and weather prompts cannot judge indoor scenes. We
+therefore first estimate the probability $q$ that the photo is outdoors with a
+third prompt pair. Outdoor warmth uses weather prompts (``cloudy, rainy day''
+vs.\ ``clear, sunny day''); indoor warmth uses colour and coziness prompts
+(``cold and stark, with blue and grey colours'' vs.\ ``warm and cozy, with soft
+colours, orange tones, and warm light''). \todo{Jackson: one sentence on why the
+indoor prompt gained ``orange tones, and warm light'' in the final version, and
+whether Table~\ref{tab:d5} was re-run with it.}
+
+\begin{table}[!htb]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lccccc@{}}
+  \toprule
+  Warmth prompt pair & Beach & Party & Pub & Harb. & Fog \\
+  \midrule
+  Colour (blue/grey vs.\ golden) & 0.21 & 0.80 & 0.54 & 0.58 & 0.01 \\
+  Stark vs.\ cozy/comforting     & 0.26 & 0.35 & 0.46 & 0.24 & 0.20 \\
+  Dark/gloomy vs.\ bright/clear  & 0.92 & 0.92 & 0.81 & 0.87 & 0.12 \\
+  Cloudy/rainy vs.\ clear/sunny  & 0.93 & 0.78 & 0.50 & 0.65 & 0.08 \\
+  Indoor/outdoor routed (final)  & 0.93 & 0.78 & 0.64 & 0.65 & 0.08 \\
+  \bottomrule
+  \end{tabular}
+  \caption{Warmth scores for five test photos under different prompt designs.}
+  \label{tab:warmth}
+\end{table}
+
+\subsection{Weather Context (C2)}\label{sec:context}
+
+\texttt{context.py} reads the photo's EXIF capture time and GPS position, and
+asks the Open-Meteo historical weather API for the temperature, precipitation
+and cloud cover at that place and hour. The temperature $T$ (\textdegree C) is
+mapped to $\tau=\mathrm{clip}\big((T+5)/35,\,0,\,1\big)$, so $-5$\textdegree C is
+0 and 30\textdegree C is 1. With CLIP warmth $w$ and outdoor probability $q$:
+\begin{align}
+w_{\text{out}} &= 0.75\,w + 0.25\,\tau, \\
+w_{\text{in}}  &= w + 0.4\,(1-\tau)(1-w), \\
+w' &= q\,w_{\text{out}} + (1-q)\,w_{\text{in}}.
+\end{align}
+Outdoors, warm weather makes the scene warmer. Indoors, a colder day outside
+makes a cozy room feel warmer, never past 1. Blending by $q$ avoids a hard
+switch for ambiguous photos. Without metadata or network access the module
+returns CLIP's scores unchanged.
+
+\subsection{Audio Features and Rule Scores (C3, System B)}\label{sec:librosa}
+
+Each song is loaded at 22.05\,kHz mono. \emph{Energy} features are tempo from
+beat tracking~\cite{ellis2007beat}, mean RMS loudness (dB) and onset rate
+(onsets/s). \emph{Warmth} features are the spectral centroid (``brightness''),
+the share of power in the 100--800\,Hz band and spectral flatness
+(``noisiness''). For \emph{happiness}, the song's mean chroma vector is
+correlated with all twelve rotations of the Krumhansl--Kessler major and minor
+profiles~\cite{krumhansl1990cognitive}; mode strength $m$ is the best major
+correlation minus the best minor correlation, so $m>0$ leans major.
+
+System~B scales each feature $f$ to $\hat f\in[0,1]$ over a fixed typical range
+(tempo 60--180\,BPM, loudness $-30$ to $-8$\,dB, onset rate 0.5--5/s, centroid
+1000--3500\,Hz, low-mid share 0.2--0.8, flatness 0--0.05, $m$ from $-0.3$ to
+0.3) and combines them with hand-set weights:
+\begin{align}
+w &= 0.40\,\hat f_{\text{lowmid}} + 0.35\,(1-\hat f_{\text{bright}}) + 0.25\,(1-\hat f_{\text{noise}}), \\
+h &= 0.45\,\hat m + 0.35\,\hat f_{\text{tempo}} + 0.20\,\hat f_{\text{bright}}, \\
+e &= 0.40\,\hat f_{\text{loud}} + 0.35\,\hat f_{\text{onset}} + 0.25\,\hat f_{\text{tempo}}.
+\end{align}
+Tempo has the lowest weight in energy because it is unreliable: for
+\emph{Superpowers} (Daniel Caesar) librosa estimated 107.7\,BPM against 80\,BPM
+hand-tapped, a 4/3 metrical-level error that octave folding cannot correct.
+\todo{Jaiya: result of the 20-song tempo check (D6) if finished.}
+
+\subsection{CLAP Zero-Shot Scoring (System A)}\label{sec:clap}
+
+LAION-CLAP~\cite{wu2023laionclap} with the music checkpoint
+(\texttt{music\_audioset\_epoch\_15\_esc\_90.14}) scores songs with the same
+paired-prompt scheme as \eqref{eq:pair}, using prompts such as ``a sad and
+melancholic song'' vs.\ ``a happy and cheerful song''. Early versions scored one
+random 10-second window, which made scores depend on the window chosen. The
+final version splits the whole song into 10-second chunks, embeds every chunk,
+averages the prompt similarities over chunks and then applies the softmax with
+scale $s=20$, chosen by comparing scales 10, 20 and 50 on two contrasting songs.
+
+\subsection{Learned Song Model (C4, C5, System C)}\label{sec:modelc}
+
+\todo{Brooklynn: describe Model C as built in \texttt{Model\_C/train\_model.py}.}
+Each song is represented by its eight librosa features, its 512-dimensional
+CLAP embedding averaged over chunks, and optionally its three CLAP zero-shot
+scores. For each axis we train ridge regression~\cite{hoerl1970ridge} on labels
+mapped to Low\,=\,0, Mid\,=\,0.5, High\,=\,1 and a random forest
+classifier~\cite{breiman2001rf} on the Low/Mid/High classes, with standardised
+features. Labels come from MTG-Jamendo tracks~\cite{bogdanov2019jamendo}
+selected with its mood/theme tags so the set covers a range of moods.
+\todo{Brooklynn: number of labelled training songs; validation method (leave-one-out?);
+ridge alpha and forest size used; what was learned from feature importances.}
+
+\subsection{Database, Playlist Assembly and Demo (C6)}\label{sec:db}
+
+\texttt{load\_songs.py} extracts features for a folder of songs into a SQLite
+database (tables \texttt{songs}, \texttt{scores} with one row per song and
+system, and \texttt{ratings}), and \texttt{scorer.py} and \texttt{clap\_to\_db.py}
+add System~B and System~A scores. Given a photo vector $v$ and target length $T$,
+\texttt{playlist.py} ranks songs by Euclidean distance $\lVert v - v_s\rVert_2$
+and adds them closest first until the total reaches $T$, skipping any song that
+would overshoot by more than three minutes, then writes an \texttt{.m3u} file.
+\texttt{demo.py} scores a folder of songs directly (with a cache), finds the
+single nearest song for each photo under each system, plays a 12-second clip
+taken a third of the way into the song, and optionally rescales each system's
+song scores to span 0--1 on every axis (\emph{stretch}, used in
+\secref{sec:case}).
+
+% -----------------------------------------------------------------
+\section{Evaluation}\label{sec:eval}
+
+We evaluate three things: the image scorer against our labels
+(\secref{sec:evalimg}), the song scorers against our labels
+(\secref{sec:evalsongs}), and the end-to-end question the system exists to
+answer: does it pick the song we would pick for a photo
+(\secref{sec:evalpicks})? Studies 2 and 3 use a library of 15 songs chosen to
+span genres and moods. Each of us rated independently, before looking at any
+system's scores or at the other ratings. The labels, system scores and every
+formula used are in two spreadsheets in the repository
+(\texttt{Evaluation/song\_labels.csv} and \texttt{Evaluation/photo\_picks.csv}),
+so each number below can be checked by hand.
+
+\subsection{Study 1: Image Scorer vs.\ Labels}\label{sec:evalimg}
+
+We labelled 30 photos Low/Mid/High on each axis before scoring them. A score
+counts as an exact match if it falls in the labelled third of $[0,1]$
+(\tabref{tab:d5}). Energy agrees best ($\rho=0.79$). Adding weather raises
+warmth's rank correlation from 0.52 to 0.60. Happiness has fewer exact matches
+than the majority baseline because 20 of 30 photos were labelled Mid, but its
+$\rho=0.66$ shows it orders photos sensibly; most misses were empty, neutral
+scenes that CLIP reads as sad. \todo{Jackson: update if re-run with the final prompts or
+with labels from all three of us.}
+
+\begin{table}[!htb]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccc@{}}
+  \toprule
+  Axis & Exact & $\pm$0.05 & Spearman & Baseline \\
+  \midrule
+  Warmth (CLIP only)       & 14/30 & 17/30 & 0.52 & 12/30 \\
+  Warmth (CLIP + weather)  & 14/30 & 18/30 & 0.60 & 12/30 \\
+  Happiness                & 18/30 & 21/30 & 0.66 & 20/30 \\
+  Energy                   & 18/30 & 21/30 & 0.79 & 15/30 \\
+  \bottomrule
+  \end{tabular}
+  \caption{Image scorer vs.\ hand labels on 30 photos (one rater).
+  \emph{$\pm$0.05}: match allowing a 0.05 margin at bin edges;
+  \emph{Baseline}: always predicting the most common label.}
+  \label{tab:d5}
+\end{table}
+
+\subsection{Study 2: Song Scorers vs.\ Labels}\label{sec:evalsongs}
+
+Each rater labelled all 15 songs Low/Mid/High (0, 0.5, 1) on each axis
+after listening to them. The consensus label is the mean of our labels, rounded
+to the nearest of 0, 0.5 and 1. A system's score counts as an exact match if it
+falls in the same third of $[0,1]$ as the consensus label (below $1/3$ is Low,
+below $2/3$ is Mid). We also report the Pearson correlation $r$ between the
+system's scores and the mean label, and a majority baseline that always predicts
+the most common consensus label (\tabref{tab:songs}). All three raters gave the
+same label for \todo{Brooklynn: x/15} songs on warmth, \todo{Brooklynn: x/15} on happiness
+and \todo{Brooklynn: x/15} on energy, which bounds how well any system can agree with us.
+\todo{Brooklynn: 2--3 sentences: which system agrees best on which axis, and
+whether System~C beats A and B.}
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Warmth} & \multicolumn{2}{c}{Happiness} & \multicolumn{2}{c}{Energy} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+System & Exact & $r$ & Exact & $r$ & Exact & $r$ \\
+\midrule
+(A) CLAP zero-shot   & --/15 & -- & --/15 & -- & --/15 & -- \\
+(B) librosa rules    & --/15 & -- & --/15 & -- & --/15 & -- \\
+(C) learned model    & --/15 & -- & --/15 & -- & --/15 & -- \\
+\midrule
+Majority baseline    & --/15 &    & --/15 &    & --/15 &    \\
+\bottomrule
+\end{tabular}
+\caption{Song scorers vs.\ our consensus labels on 15 songs, 3 raters.
+\emph{Exact}: the system's Low/Mid/High third matches the consensus label;
+$r$: Pearson correlation with the mean label. \todo{Brooklynn: copy the numbers
+from the summary rows of \texttt{song\_labels.csv}.}}
+\label{tab:songs}
+\end{table}
+
+\subsection{Study 3: Does It Pick Our Song?}\label{sec:evalpicks}
+
+Each of us chose ten of our own photos (30 in total) and, for each one, the
+one song from the library that fits it best, before seeing any system's output. We compare these
+choices with each system's top-ranked song (\tabref{tab:picks}). Picking at
+random would match a rater's choice 1 time in 15, or about two matches in 30
+photo--rater pairs. \todo{Jackson: 2--3 sentences on the result: which system
+matches us most often, and whether that holds for all three of us.}
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+System & Jackson & Brooklynn & Jaiya & Total \\
+\midrule
+(A) CLAP zero-shot & --/10 & --/10 & --/10 & --/30 \\
+(B) librosa rules  & --/10 & --/10 & --/10 & --/30 \\
+(C) learned model  & --/10 & --/10 & --/10 & --/30 \\
+\midrule
+Random (expected)  & 0.7/10 & 0.7/10 & 0.7/10 & 2/30 \\
+\bottomrule
+\end{tabular}
+\caption{How often each system's top song for a photo is the song the rater
+chose (10 photos per rater, 30 in total, 15 songs). \todo{Jackson: copy the numbers from the TOTAL rows
+of \texttt{photo\_picks.csv}.}}
+\label{tab:picks}
+\end{table}
+
+\subsection{Case Study: Five Demo Photos}\label{sec:case}
+
+\tabref{tab:demo} and \figref{fig:space} show the best song for five varied
+photos, including a friend finishing a marathon (P2) \todo{Jackson: one or two words
+describing each of P1, P3, P4 and P5}. Three effects stand
+out. First, System~B's song scores are compressed: across the 15 songs they span
+only 0.22--0.84 on warmth, 0.16--0.69 on happiness and 0.42--0.76 on energy,
+because each score is a weighted average of several features over wide fixed
+ranges. Photos reach the corners of the space, so one central warm-and-happy
+song (\emph{Tommy's Party}) is nearest to three of the five photos. Stretching
+each axis to 0--1 (B$'$) spreads the picks. Second, System~A saturates: 8 of the
+15 songs have a CLAP energy within 0.05 of 0 or 1, and some values are
+implausible (\emph{Tommy's Party} has energy 0.00), suggesting the scale of 20
+is too sharp once similarities are averaged over a whole song. Third, both
+systems disagreed with our intuition on the marathon photo: we expected a
+high-energy track such as \emph{Deja Vu} or \emph{Nuevayol}, but System~B rates
+both only moderately happy (0.52 and 0.47), and its happiness rule gives
+major/minor mode strength the largest weight \todo{Jaiya: check both tracks' mode in
+\texttt{features.csv}}; System~A rates \emph{Nuevayol} cold (0.22).
+
+\begin{table*}[!htb]
+\centering\footnotesize
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Photo & $(w/h/e)$ & A & B & B$'$ \\
+\midrule
+P1 & 0.67/0.70/0.79 & Deja Vu & Tommy's Party & Roses \\
+P2 & 0.77/0.94/0.93 & Tap Out & Tommy's Party & Tommy's Party \\
+P3 & 0.54/0.54/0.20 & Roses & Fake Plastic Trees & Roses \\
+P4 & 0.33/0.12/0.06 & Tumbling Dice & Once A Day & Kiss Of Life \\
+P5 & 0.78/0.98/0.97 & Tap Out & Tommy's Party & Tommy's Party \\
+\bottomrule
+\end{tabular}
+\caption{Best song per demo photo for each system (15-song library, \texttt{demo.py}
+run of 14 December). A = CLAP zero-shot, B = librosa rules, B$'$ = librosa rules
+stretched to 0--1. \todo{Jackson: update if the photos are re-scored with the
+final prompts; add a C column if Brooklynn's scores are ready.}}
+\label{tab:demo}
+\end{table*}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\columnwidth]{figs/vibe_space.pdf}
+\caption{The 15 songs in vibe space under System~A (CLAP, left) and System~B
+(librosa rules, right), with the five demo photos (diamonds) and a dotted line
+to each photo's nearest song (photo scores from 14 December). System~B's songs cluster in the middle; System~A's
+spread to the edges.}
+\label{fig:space}
+\end{figure}
+
+% -----------------------------------------------------------------
+\section{Discussion and Limitations}\label{sec:discussion}
+
+The pipeline works end to end, and the evaluation points to where each part
+falls short. Zero-shot CLIP is a usable photo scorer once prompts are designed
+per axis and routed by scene type, and real weather measurably helps warmth.
+On the song side, hand-set rules are interpretable but cautious, CLAP is
+expressive but over-confident, and \todo{Brooklynn: System~C result}. The happiness rule
+leans on major vs.\ minor mode (45\% of the score), which is a weak cue for
+modern pop and reggaeton.
+
+The evaluation is small: three raters who also built the system, 15
+songs for Study~2, 30 photos each judged by a single person for Study~3, and 30 photos rated by one
+person for Study~1. We had already seen the demo picks before rating, which may
+bias Study~3. The library is far smaller than the 100+ songs we planned, so a
+photo's nearest song may still be a poor match. The fixed feature ranges in
+System~B were set by hand rather than from data.
+
+% -----------------------------------------------------------------
+\section{Individual Contributions}\label{sec:roles}
+
+Components were divided two per person in the design specification: C1--C2
+(Jackson), C3 and C6 (Jaiya), C4--C5 (Brooklynn). Each section below describes
+that member's role, what they built and the final status of their performance
+indicators (\stDone{} = complete, \stPart{} = started but not complete,
+\stNone{} = not completed).
+
+\input{sections/role_jackson}
+\input{sections/role_brooklynn}
+\input{sections/role_jaiya}
+
+% -----------------------------------------------------------------
+\section{Lessons Learned}\label{sec:lessons}
+
+\emph{Prompt design is model design.} Single words, mixed-axis vocabulary and
+unbalanced prompt pairs all produced misleading scores; describing what a scene
+looks like worked better than naming a feeling. \emph{Every judge has blind
+spots.} Colour, light and weather prompts each failed on different photos, and
+routing between them helped more than tuning any one. \emph{Agreement is not
+correctness:} two tempo algorithms agreed on 107\,BPM for a song at 80\,BPM.
+\emph{Scale matters as much as direction.} Our rule scores ranked songs
+plausibly but sat in too narrow a band to match photos, and CLAP's ranked songs
+but saturated; a matcher needs both systems on comparable ranges.
+\emph{Decide how to measure before building.} Labelling before scoring and
+comparing to a baseline kept us honest, and resisting the urge to tune weights
+to fix one disappointing photo avoided fitting to our own test set.
+\todo{Everyone: optional, one lesson each person wants to add.}
+
+% -----------------------------------------------------------------
+\section{Conclusion and Future Work}\label{sec:conclusion}
+
+\emph{Weather Report} shows that a shared, interpretable vibe space can connect
+photos and music with off-the-shelf zero-shot models and simple audio features.
+The most valuable next steps follow from our results: set System~B's feature
+ranges from data rather than by hand; replace mode-based happiness with a
+learned or richer cue; lower CLAP's scale or calibrate it against labels;
+combine the systems (System~C) on a larger labelled set; grow the library past
+300 songs; and run a blind listening study with participants outside the team.
+Playlist flow (no repeated artists, smooth energy changes) and a simple web
+interface would make it usable day to day.
+
+% -----------------------------------------------------------------
+\section{AI Use Disclosure}\label{sec:ai}
+
+We used Claude (Anthropic), an AI assistant. It produced the TikZ code for
+\figref{fig:pipeline}, set up the ISMIR \LaTeX{} template and the structure of
+this report, and helped with formatting. It was used as a tutor and coding
+assistant while developing the image scorer, context module, CLAP scorer,
+librosa extractor and database. It wrote the first versions of the playlist
+builder (\texttt{playlist.py}), the demo script (\texttt{demo.py}) and the
+vibe-space plots, which we then ran, checked and modified, and set up the
+formulas in the two verification spreadsheets; all labels and picks in them are
+our own. It also helped draft documentation and
+manage git branches. \todo{Everyone: add anything else you used it for.}
+All design decisions, labels, experiments and reported results are our own.
+
+% -----------------------------------------------------------------
+\bibliography{references}
+
+\end{document}

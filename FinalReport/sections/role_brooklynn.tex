@@ -1,0 +1,45 @@
+% ----------------------------------------------------------------
+% Individual section -- Brooklynn Nelson
+% Components: C4 (labelling protocol / seed set), C5 (CLAP + song model)
+% Write in your own words; keep it to about a column.
+% ----------------------------------------------------------------
+\subsection{Brooklynn Nelson}\label{sec:role_brooklynn}
+
+\textbf{Role.} Owner of song labelling (C4) and the song scoring models (C5):
+the CLAP zero-shot baseline (System~A) and the learned model (System~C).
+
+\textbf{What I built.}
+\texttt{Song/song\_scorer.py}: CLAP zero-shot scoring with paired prompts, the
+music checkpoint and whole-song chunking (\secref{sec:clap}), plus
+\texttt{song\_to\_vector\_and\_embedding}, which also returns the averaged CLAP
+embedding. \texttt{Model\_C/train\_model.py}: ridge regression and random forest
+models over librosa features, CLAP embeddings and CLAP scores
+(\secref{sec:modelc}). The labelling protocol and the labelled MTG-Jamendo seed
+set. \todo{Brooklynn: anything else, e.g.\ final presentation, Study 2 coordination.}
+
+\begin{table}[!htb]
+\centering\footnotesize
+\begin{tabular}{@{}llp{0.5\columnwidth}l@{}}
+\toprule
+ID & Tier & Performance indicator & Status \\
+\midrule
+D1 & Basic    & Labelling protocol with rating scale and example songs & \stDone \\
+D2 & Basic    & Labelling tool that plays a clip and saves ratings & \todo{Brooklynn: Brooklynn} \\
+D3 & Basic    & CLAP zero-shot scores and embeddings for every song & \stDone \\
+D5 & Expected & $\sim$100-song seed set; coordinate labelling by all 3 & \todo{Brooklynn: Brooklynn} \\
+D6 & Expected & Model ratings vs.\ group ratings & \todo{Brooklynn: Brooklynn} \\
+D7 & Expected & Compare Systems A, B and C & \todo{Brooklynn: Brooklynn} \\
+D8 & Expected & Compare ridge, random forest; feature importance & \todo{Brooklynn: Brooklynn} \\
+D9 & Advanced & Train on a large dataset; compare with LLark & \stNone \\
+\bottomrule
+\end{tabular}
+\caption{Brooklynn Nelson -- final performance indicators.}
+\label{tab:pi_brooklynn}
+\end{table}
+
+\textbf{Notes on status.} \todo{Brooklynn: one line per item that is not Done: what was
+done instead, and why.}
+
+\textbf{Reflection.} \todo{Brooklynn: 2--4 sentences in your own words: the hardest part,
+what you learned about CLAP and training on few labels, and what you would do
+differently.}

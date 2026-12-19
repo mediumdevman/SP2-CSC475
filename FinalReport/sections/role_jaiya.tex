@@ -1,0 +1,54 @@
+% ----------------------------------------------------------------
+% Individual section -- Jaiya Chauhan
+% Components: C3 (librosa feature extractor), C6 (database + playlist assembler)
+% Write in your own words; keep it to about a column.
+% ----------------------------------------------------------------
+\subsection{Jaiya Chauhan}\label{sec:role_jaiya}
+
+\textbf{Role.} Owner of audio feature extraction (C3) and the song database
+(C6), and of the rule-based song scorer (System~B).
+
+\textbf{What I built.}
+\texttt{Librosa/extract\_features.py}: tempo, loudness, onset rate, spectral
+centroid, low-mid power share, spectral flatness and Krumhansl--Kessler
+mode/mode strength (\secref{sec:librosa}). \texttt{Librosa/scorer.py}: the
+feature ranges and weights that turn features into warmth, happiness and energy
+(System~B). \texttt{Database/new\_schema.sql} and \texttt{Database/load\_songs.py}:
+the three-axis SQLite schema and the loader that fills it from a music folder.
+The tempo validation against hand-tapped BPM. \todo{Jaiya: anything else, e.g.\
+presentation slides, Study 2 labels.}
+
+\begin{table}[!htb]
+\centering\footnotesize
+\begin{tabular}{@{}llp{0.5\columnwidth}l@{}}
+\toprule
+ID & Tier & Performance indicator & Status \\
+\midrule
+D1  & Basic    & librosa energy features: tempo, loudness, onset rate & \stDone \\
+D2  & Basic    & librosa warmth features: centroid, 100--800\,Hz share, flatness & \stDone \\
+D3  & Basic    & Shared SQLite schema & \stDone \\
+D4  & Basic    & Feature extraction on example songs, exported to CSV & \stDone \\
+\midrule
+D5  & Expected & Mode and mode strength  & \stDone \\
+D6  & Expected & Validate tempo vs.\ hand-tapped BPM on 20 songs & \todo{Jaiya: Jaiya} \\
+D7  & Expected & Populate database & \stDone \\
+D8  & Expected & Warmth/happiness/energy scores from librosa features & \stDone \\
+D9  & Expected & Playlist from those scores: rank, fit length, \texttt{.m3u} & \todo{Jaiya: Jaiya} \\
+\midrule
+D10 & Advanced & Process a 300+ song library & \stNone \\
+D11 & Advanced & Combine CLAP embeddings with librosa features & \todo{Jaiya: Jaiya} \\
+D12 & Advanced & Playlist flow (no repeat artists, smooth energy) & \stNone \\
+D13 & Advanced & UI or web app for photo upload and playlist display & \stNone \\
+\bottomrule
+\end{tabular}
+\caption{Jaiya Chauhan -- final performance indicators.}
+\label{tab:pi_jaiya}
+\end{table}
+
+\textbf{Notes on status.} \todo{Jaiya: D6: how many songs were checked. D9: the playlist
+builder (\texttt{Database/playlist.py}) was written during integration; say who
+did what. D11 is covered by System~C (\secref{sec:modelc}).}
+
+\textbf{Reflection.} \todo{Jaiya: 2--4 sentences in your own words: the hardest part,
+what you learned about audio features (e.g.\ tempo errors), and what you would do
+differently.}

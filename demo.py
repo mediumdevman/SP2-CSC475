@@ -10,7 +10,7 @@ and a short clip of that song plays.
   --pause       wait for Enter before each photo, then open the photo and play its clips
   --unique      don't give the same song to two photos
   --stretch     rescale song scores so each axis spans the full 0-1 range
-  --systems     which song scorers to compare (default librosa,clap; CLAP needs
+  --systems     which song scorers to compare (default clap,librosa,c; CLAP needs
                 Song/checkpoints/music_audioset_epoch_15_esc_90.14.pt)
 """
 
@@ -28,8 +28,10 @@ for folder in ("Image", "Database", "Librosa"):
 
 AXES = ("warmth", "happiness", "energy")
 AUDIO_EXTS = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aiff", ".aif"}
-CACHES = {"librosa": ROOT / "demo_song_scores.csv", "clap": ROOT / "demo_song_scores_clap.csv"}
-NAMES = {"librosa": "Ours (librosa rules)", "clap": "CLAP zero-shot"}
+SCORES = ROOT / "Evaluation"            # saved song scores live here, shared through git
+CACHES = {"librosa": SCORES / "demo_song_scores.csv", "clap": SCORES / "demo_song_scores_clap.csv",
+          "c": SCORES / "demo_song_scores_c.csv"}
+NAMES = {"librosa": "B: ours (librosa rules)", "clap": "A: CLAP zero-shot", "c": "C: learned model"}
 CLIP_DIR = ROOT / "demo_clips"
 CLIP_SECONDS = 12
 
@@ -58,6 +60,10 @@ def load_scorer(system):
         from scorer import features_to_vector
         return lambda path: features_to_vector(extract_features(path))
 
+    if system == "c":
+        raise RuntimeError("no scores yet. Save Model C's scores as Evaluation/demo_song_scores_c.csv "
+                           "(columns file_path,artist,title,warmth,happiness,energy)")
+
     # CLAP: song_scorer.py loads checkpoints/... relative to where it runs, so load it from Song/
     import os
     sys.path.append(str(ROOT / "Song"))
@@ -76,7 +82,8 @@ def songs_from_folder(folder, system="librosa"):
     cache = {}
     if cache_file.exists():
         with open(cache_file, newline="") as f:
-            cache = {row["file_path"]: row for row in csv.DictReader(f)}
+            # keyed by file name, so scores saved on one laptop work on everyone's
+            cache = {Path(row["file_path"]).name: row for row in csv.DictReader(f)}
 
     files = sorted(p for p in Path(folder).expanduser().iterdir() if p.suffix.lower() in AUDIO_EXTS)
     if not files:
@@ -86,8 +93,8 @@ def songs_from_folder(folder, system="librosa"):
     songs = []
     for i, path in enumerate(files, 1):
         key = str(path.resolve())
-        if key in cache:
-            row = cache[key]
+        if path.name in cache:
+            row = cache[path.name]
             songs.append({"file_path": key, "artist": row["artist"] or None, "title": row["title"],
                           **{a: float(row[a]) for a in AXES}})
             continue
@@ -102,7 +109,7 @@ def songs_from_folder(folder, system="librosa"):
         artist, title = name_of(path)
         song = {"file_path": key, "artist": artist, "title": title, **{a: vector[a] for a in AXES}}
         songs.append(song)
-        cache[key] = {**song, "artist": artist or ""}
+        cache[path.name] = {**song, "artist": artist or ""}
         with open(cache_file, "w", newline="") as f:  # save after every song, so a crash loses nothing
             writer = csv.DictWriter(f, fieldnames=["file_path", "artist", "title", *AXES])
             writer.writeheader()
@@ -162,7 +169,7 @@ def main():
     parser = argparse.ArgumentParser(description="Weather Report demo: best song for each photo")
     parser.add_argument("photos", nargs="+")
     parser.add_argument("--songs", help="folder of audio files (otherwise use the database)")
-    parser.add_argument("--systems", default="librosa,clap",
+    parser.add_argument("--systems", default="clap,librosa,c",
                         help="song scorers to compare, e.g. librosa,clap or just librosa")
     parser.add_argument("--play", action="store_true", help="play each clip (macOS)")
     parser.add_argument("--pause", action="store_true", help="wait for Enter, then open each photo")
@@ -211,7 +218,7 @@ def main():
 
         if len(picks) > 1:
             same = len({b["file_path"] for _, b in picks}) == 1
-            print("\n  -> both systems agree" if same else "\n  -> the systems disagree")
+            print("\n  -> the systems agree" if same else "\n  -> the systems disagree")
 
         played = set()
         for system, best in picks:
