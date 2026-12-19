@@ -280,7 +280,6 @@ e &= 0.40\,\hat f_{\text{loud}} + 0.35\,\hat f_{\text{onset}} + 0.25\,\hat f_{\t
 Tempo has the lowest weight in energy because it is unreliable: for
 \emph{Superpowers} (Daniel Caesar) librosa estimated 107.7\,BPM against 80\,BPM
 hand-tapped, a 4/3 metrical-level error that octave folding cannot correct.
-\todo{Jaiya: result of the 20-song tempo check (D6) if finished.}
 
 \subsection{CLAP Zero-Shot Scoring (System A)}\label{sec:clap}
 
@@ -447,10 +446,12 @@ each axis to 0--1 (B$'$) spreads the picks. Second, System~A saturates: 8 of the
 implausible (\emph{Tommy's Party} has energy 0.00), suggesting the scale of 20
 is too sharp once similarities are averaged over a whole song. Third, both
 systems disagreed with our intuition on the marathon photo: we expected a
-high-energy track such as \emph{Deja Vu} or \emph{Nuevayol}, but System~B rates
-both only moderately happy (0.52 and 0.47), and its happiness rule gives
-major/minor mode strength the largest weight \todo{Jaiya: check both tracks' mode in
-\texttt{features.csv}}; System~A rates \emph{Nuevayol} cold (0.22).
+high-energy track such as \emph{Deja Vu} or \emph{Nuevayol}, but System~B rates both only moderately happy (0.52 and 0.47). Its
+happiness rule gives major/minor mode strength the largest weight, and librosa
+finds both tracks close to ambiguous: \emph{Deja Vu} leans only slightly major
+($m=0.04$) and \emph{Nuevayol} leans minor ($m=-0.08$), so the mode term adds
+just 0.26 and 0.16 of a possible 0.45. Their tempos (108 and 118\,BPM) also sit
+mid-range on the 60--180\,BPM scale. System~A rates \emph{Nuevayol} cold (0.22).
 
 \begin{table*}[!htb]
 \centering\footnotesize
@@ -526,7 +527,10 @@ plausibly but sat in too narrow a band to match photos, and CLAP's ranked songs
 but saturated; a matcher needs both systems on comparable ranges.
 \emph{Decide how to measure before building.} Labelling before scoring and
 comparing to a baseline kept us honest, and resisting the urge to tune weights
-to fix one disappointing photo avoided fitting to our own test set.
+to fix one disappointing photo avoided fitting to our own test set. 
+\emph{A weight is a hypothesis.} Our rule makes brightness raise happiness but
+lower warmth, assuming a bright song cannot feel warm; each hand-set weight is
+a claim that should be tested against labels.
 \todo{Everyone: optional, one lesson each person wants to add.}
 
 % -----------------------------------------------------------------
@@ -549,7 +553,7 @@ We used Claude (Anthropic), an AI assistant. It produced the TikZ code for
 \figref{fig:pipeline}, set up the ISMIR \LaTeX{} template and the structure of
 this report, and helped with formatting. It was used as a tutor and coding
 assistant while developing the image scorer, context module, CLAP scorer,
-librosa extractor and database. It wrote the first versions of the playlist
+librosa extractor, librosa scorer and database. It wrote the first versions of the playlist
 builder (\texttt{playlist.py}), the demo script (\texttt{demo.py}) and the
 vibe-space plots, which we then ran, checked and modified, and set up the
 formulas in the two verification spreadsheets; all labels and picks in them are

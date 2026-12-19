@@ -15,8 +15,9 @@ mode/mode strength (\secref{sec:librosa}). \texttt{Librosa/scorer.py}: the
 feature ranges and weights that turn features into warmth, happiness and energy
 (System~B). \texttt{Database/new\_schema.sql} and \texttt{Database/load\_songs.py}:
 the three-axis SQLite schema and the loader that fills it from a music folder.
-The tempo validation against hand-tapped BPM. \todo{Jaiya: anything else, e.g.\
-presentation slides, Study 2 labels.}
+The mode analysis of the marathon-photo tracks in the case study
+(\secref{sec:case}). For the evaluation, I rated all 15 library songs for
+Study~2 and chose ten photos and my song for each for Study~3.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -29,26 +30,30 @@ D2  & Basic    & librosa warmth features: centroid, 100--800\,Hz share, flatness
 D3  & Basic    & Shared SQLite schema & \stDone \\
 D4  & Basic    & Feature extraction on example songs, exported to CSV & \stDone \\
 \midrule
-D5  & Expected & Mode and mode strength  & \stDone \\
-D6  & Expected & Validate tempo vs.\ hand-tapped BPM on 20 songs & \todo{Jaiya: Jaiya} \\
-D7  & Expected & Populate database & \stDone \\
-D8  & Expected & Warmth/happiness/energy scores from librosa features & \stDone \\
-D9  & Expected & Playlist from those scores: rank, fit length, \texttt{.m3u} & \todo{Jaiya: Jaiya} \\
+D5  & Expected & Mode and mode strength & \stDone \\
+D6  & Expected & Populate database from a music folder (\texttt{load\_songs.py}) & \stDone \\
+D7  & Expected & Warmth/happiness/energy scores from librosa features (System~B), saved to the database and CSV & \stDone \\
 \midrule
-D10 & Advanced & Process a 300+ song library & \stNone \\
-D11 & Advanced & Combine CLAP embeddings with librosa features & \todo{Jaiya: Jaiya} \\
-D12 & Advanced & Playlist flow (no repeat artists, smooth energy) & \stNone \\
-D13 & Advanced & UI or web app for photo upload and playlist display & \stNone \\
+D8  & Advanced & Process a 300+ song library & \stPart \\
+D9  & Advanced & UI or web app for photo upload and playlist display & \stNone \\
 \bottomrule
 \end{tabular}
 \caption{Jaiya Chauhan -- final performance indicators.}
 \label{tab:pi_jaiya}
 \end{table}
 
-\textbf{Notes on status.} \todo{Jaiya: D6: how many songs were checked. D9: the playlist
-builder (\texttt{Database/playlist.py}) was written during integration; say who
-did what. D11 is covered by System~C (\secref{sec:modelc}).}
+\textbf{Notes on status.} D8: the loader and scorer work on any folder of
+songs, so the pipeline can handle a large library, but only the 15-song
+evaluation library was processed and scored; a 300+ song library was not
+built in time. D9: the UI  was not completed; the system runs from the 
+command line (\texttt{weather\_report.py} and \texttt{demo.py}).
 
-\textbf{Reflection.} \todo{Jaiya: 2--4 sentences in your own words: the hardest part,
-what you learned about audio features (e.g.\ tempo errors), and what you would do
-differently.}
+
+\textbf{Reflection.} The hardest part was getting an accurate happiness rating
+from a song's mode and mode strength. Mode strength makes up 45\% of the score,
+so songs that only barely lean major or minor are hard for System~B to
+recognize as happy. My biggest takeaway is that System~B's scores are
+compressed into a narrow middle band, which was easy to see in the 3D vibe-space
+plot from our presentation (\figref{fig:space}). If I did this project again, I
+would rely less on mode for happiness and instead train a model or use other
+features, such as spectral contrast, to improve the results.
