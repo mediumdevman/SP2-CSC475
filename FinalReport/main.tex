@@ -218,9 +218,9 @@ therefore first estimate the probability $q$ that the photo is outdoors with a
 third prompt pair. Outdoor warmth uses weather prompts (``cloudy, rainy day''
 vs.\ ``clear, sunny day''); indoor warmth uses colour and coziness prompts
 (``cold and stark, with blue and grey colours'' vs.\ ``warm and cozy, with soft
-colours, orange tones, and warm light''). \todo{Jackson: one sentence on why the
-indoor prompt gained ``orange tones, and warm light'' in the final version, and
-whether Table~\ref{tab:d5} was re-run with it.}
+colours, orange tones, and warm light''). In the final version we added ``orange tones, and warm light'' to the indoor
+prompt, because warmly lit rooms like a pub or a lamp lit living room were still
+coming back colder than they felt.
 
 \begin{table}[!htb]
   \centering\footnotesize
@@ -343,8 +343,9 @@ counts as an exact match if it falls in the labelled third of $[0,1]$
 warmth's rank correlation from 0.52 to 0.60. Happiness has fewer exact matches
 than the majority baseline because 20 of 30 photos were labelled Mid, but its
 $\rho=0.66$ shows it orders photos sensibly; most misses were empty, neutral
-scenes that CLIP reads as sad. \todo{Jackson: update if re-run with the final prompts or
-with labels from all three of us.}
+scenes that CLIP reads as sad. These results were collected before the change to the indoor warmth prompt, so
+they use the earlier version. We did not have time to re-run the 30 photos with
+the final prompt.
 
 \begin{table}[!htb]
   \centering\footnotesize
@@ -432,9 +433,10 @@ of \texttt{photo\_picks.xlsx}.}}
 
 \subsection{Case Study: Five Demo Photos}\label{sec:case}
 
-\tabref{tab:demo} and \figref{fig:space} show the best song for five varied
-photos, including a friend finishing a marathon (P2) \todo{Jackson: one or two words
-describing each of P1, P3, P4 and P5}. Three effects stand
+\tabref{tab:demo} and \figref{fig:space} show the best song for five photos: a fall walk through
+campus (P1), a friend finishing a marathon (P2), a pumpkin patch at sunset (P3),
+a grey, overcast view out of a ferry window (P4) and a group of friends out at a
+pub (P5). Three effects stand
 out. First, System~B's song scores are compressed: across the 15 songs they span
 only 0.22--0.84 on warmth, 0.16--0.69 on happiness and 0.42--0.76 on energy,
 because each score is a weighted average of several features over wide fixed
