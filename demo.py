@@ -61,8 +61,19 @@ def load_scorer(system):
         return lambda path: features_to_vector(extract_features(path))
 
     if system == "c":
-        raise RuntimeError("no scores yet. Save Model C's scores as Evaluation/demo_song_scores_c.csv "
-                           "(columns file_path,artist,title,warmth,happiness,energy)")
+        from train_model import ModelC, load_labeled_dataset
+
+        # Load the labeled songs used to train Model C
+        csv_path = ROOT / "Model_C" / "labeled_test_songs.csv"
+        audio_root = ROOT.parent / "mtg_dataset"
+
+        X, y_reg, y_cls, _ = load_labeled_dataset(csv_path, audio_root=audio_root, include_vibe_scores=False)
+
+        # Train Model C
+        model_c = ModelC(ridge_alpha=200.0, include_vibe_scores=False).fit(X, y_reg, y_cls)
+
+        # Return the Ridge regression predictions for each song
+        return lambda path: model_c.score_song(path)["ridge_vector"]
 
     # CLAP: song_scorer.py loads checkpoints/... relative to where it runs, so load it from Song/
     import os

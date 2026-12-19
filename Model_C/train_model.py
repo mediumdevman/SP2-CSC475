@@ -7,6 +7,7 @@ from sklearn.metrics import accuracy_score, mean_absolute_error, root_mean_squar
 from sklearn.model_selection import KFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+import re
 
 import sys
 from pathlib import Path
@@ -32,7 +33,7 @@ LIBROSA_FEATURE_KEYS = (
 LABEL_TO_SCORE = {"low": 0.0, "mid": 0.5, "high": 1.0}
 
 
-def build_feature_row(audio_path, include_vibe_scores=True, prompt_embeds=None):
+def build_feature_row(audio_path, include_vibe_scores=False, prompt_embeds=None):
     """
     Build a 1D feature vector combining:
       1. Librosa acoustic features (from extract_features.py)
@@ -62,7 +63,7 @@ def build_feature_row(audio_path, include_vibe_scores=True, prompt_embeds=None):
     return np.concatenate(parts, axis=0), vibe_vector, librosa_dict
 
 
-def load_labeled_dataset(csv_path, audio_root="", include_vibe_scores=True):
+def load_labeled_dataset(csv_path, audio_root="", include_vibe_scores=False):
     """
     Load labeled_test_songs.csv and extract Model C features for each track.
     Maps Low -> 0.0, Mid -> 0.5, High -> 1.0 for Ridge regression, and keeps
@@ -118,7 +119,7 @@ class ModelC:
         ridge_alpha: float = 200.0,
         rf_n_estimators: int = 200,
         rf_max_depth=None,
-        include_vibe_scores: bool = True,
+        include_vibe_scores: bool = False,
         random_state: int = 42,
     ):
         self.ridge_alpha = ridge_alpha
@@ -236,6 +237,77 @@ def evaluate_cv(X: np.ndarray, y_reg: dict, y_cls: dict, n_splits: int = 5, rand
 
     return summary
 
+def evaluate_sample_songs(model_c, sample_folder, output_path):
+    sample_folder = Path(sample_folder)
+    results = []
+
+    def spaced(text):
+        """Separate CamelCase artist and title names."""
+        if " " in text:
+            return text
+        return re.sub(
+            r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])",
+            " ",
+            text
+        ).replace("Out Kast", "OutKast")
+
+    def get_song_info(path):
+        """Extract artist and title from the MP3 filename."""
+        stem = path.stem
+
+        if " - " in stem:
+            artist, title = stem.split(" - ", 1)
+        elif "-" in stem:
+            artist, title = stem.split("-", 1)
+        else:
+            return "", spaced(stem)
+
+        return spaced(artist.strip()), spaced(title.strip())
+
+    for audio_path in sorted(sample_folder.glob("*.mp3")):
+        print(f"Evaluating {audio_path.name}...")
+
+        # Extract artist and title from filename
+        artist, title = get_song_info(audio_path)
+
+        # Get Model C predictions
+        predictions = model_c.score_song(audio_path)
+
+        results.append({
+            "file_path": str(audio_path.resolve()),
+            "artist": artist,
+            "title": title,
+            "warmth": predictions["ridge_vector"]["warmth"],
+            "happiness": predictions["ridge_vector"]["happiness"],
+            "energy": predictions["ridge_vector"]["energy"]
+        })
+
+    # Create DataFrame with the exact column order expected by demo.py
+    columns = [
+        "file_path",
+        "artist",
+        "title",
+        "warmth",
+        "happiness",
+        "energy"
+    ]
+
+    results_df = pd.DataFrame(results, columns=columns)
+
+    # Save CSV
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    results_df.to_csv(output_path, index=False)
+
+    print(f"\nSaved Model C scores to {output_path}")
+
+    return results_df
+
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    results_df.to_csv(output_path, index=False)
+
+    return results_df
 
 if __name__ == "__main__":
     CSV_PATH = PROJ_ROOT / "Model_C" / "labeled_test_songs.csv"
@@ -243,11 +315,12 @@ if __name__ == "__main__":
     AUDIO_ROOT = PROJ_ROOT.parent / "mtg_dataset" 
 
     if AUDIO_ROOT.exists() and CSV_PATH.exists():
-        X, y_reg, y_cls, valid_df = load_labeled_dataset(CSV_PATH, audio_root=AUDIO_ROOT, include_vibe_scores=True)
+        X, y_reg, y_cls, valid_df = load_labeled_dataset(CSV_PATH, audio_root=AUDIO_ROOT, include_vibe_scores=False)
         print(f"Loaded {len(valid_df)} tracks with feature matrix shape {X.shape}")
 
         if len(valid_df) >= 5:
-            alphas = [20.0, 50.0, 100.0, 200.0, 500.0, 1000.0]
+            #alphas = [20.0, 50.0, 100.0, 200.0, 500.0, 1000.0]
+            alphas = [200.0]
             for alpha in alphas:
                 print(f"\nEvaluating Model C with ridge_alpha={alpha}...")
                 metrics = evaluate_cv(X, y_reg, y_cls, n_splits=5, model_kwargs={"ridge_alpha": alpha})
@@ -255,7 +328,11 @@ if __name__ == "__main__":
                     print(f"{ax:10s} -> Ridge MAE: {m['ridge_mae']:.3f}, "
                         f"RMSE: {m['ridge_rmse']:.3f}, RF Acc: {m['rf_accuracy']:.2f}")
 
-        model_c = ModelC(ridge_alpha=200.0, include_vibe_scores=True).fit(X, y_reg, y_cls)
+        model_c = ModelC(ridge_alpha=200.0, include_vibe_scores=False).fit(X, y_reg, y_cls)
+
+        evaluate_sample_songs(model_c, sample_folder=PROJ_ROOT / "Samples",
+                            output_path=PROJ_ROOT / "Evaluation" / "demo_song_scores_c.csv")
+        
         sample_path = PROJ_ROOT / "Song" / "Pharrell_Williams-Happy.mp3"
         print(f"\nSample prediction({sample_path}):", model_c.score_song(sample_path))
         
