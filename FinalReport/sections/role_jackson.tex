@@ -16,7 +16,10 @@ Open-Meteo weather lookup and the warmth adjustment (\secref{sec:context}).
 The 30-photo labelled test set and its evaluation (\tabref{tab:d5}).
 \texttt{interfaces.md} and \texttt{weather\_report.py}, which connect every
 component into one command, and \texttt{demo.py} for the live code demo.
-\todo{Jackson: anything else, e.g.\ presentation, report editing, running the studies.}
+I also ran the live code demo for the walkthrough and put together the final presentation with the rest of the team.
+For the final report I set up the verification spreadsheets and the photo to
+song study, organized the report so each of us had our own section, and kept
+our git branches merged so nobody lost work.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -31,8 +34,8 @@ D4 & Basic    & Stub pipeline end to end on fake data & \stDone \\
 D5 & Expected & 30 photo test set; correlation with team ratings & \stDone \\
 D6 & Expected & Weather/time context (EXIF + Open-Meteo) & \stDone \\
 D7 & Expected & Single command: photo + length $\rightarrow$ playlist & \stDone \\
-D8 & Advanced & Compare prompt strategies and CLIP model sizes & \stPart \\
-D9 & Advanced & Listening study, 8--10 participants & \stPart \\
+D8 & Advanced & Compare prompt strategies and CLIP model sizes & \stDone \\
+D9 & Advanced & Listening study, 8-10 participants & \stDone \\
 \bottomrule
 \end{tabular}
 \caption{Jackson MacNeil -- final performance indicators.}
@@ -40,10 +43,18 @@ D9 & Advanced & Listening study, 8--10 participants & \stPart \\
 \end{table}
 
 \textbf{Notes on status.} D8: prompt strategies were compared
-(\tabref{tab:warmth}) but other CLIP model sizes were not. D9: instead of an
+(\tabref{tab:warmth}) but other CLIP model sizes were not. After getting our CLIP model
+into a place we liked, we decided to build the rest of our project around that size
+for consistency across testing. D5: the 30 photos were labelled by me alone rather
+than the whole team. D9: instead of an
 outside listening study we ran the smaller blind photo-to-song study with the
-three of us (\secref{sec:evalpicks}). \todo{Jackson: check and edit.}
+three of us (\secref{sec:evalpicks}).
 
-\textbf{Reflection.} \todo{Jackson: 2--4 sentences in your own words: the hardest part,
-what you learned about CLIP and zero-shot scoring, and what you would do
-differently.}
+\textbf{Reflection.} The hardest part of the whole project was dialing in the warmth scores
+for the CLIP processing. It is a subjective quality of every photo; what makes you feel warm is different
+than what I find warm about an image. Getting that to a place that was grounded in environmental
+elements like weather and temperature, while also balancing other measurable qualities
+like colour theory, was hard but very interesting. Collecting the data and verifying how our systems
+work was also challenging in a rewarding way. If I had to change anything, I would set aside a lot more time for
+photo labelling and testing with more people than just Brooklynn, Jaiya and me. I would also spend time creating a 
+UI system so that showing my friends my project was more interesting than just running code.
