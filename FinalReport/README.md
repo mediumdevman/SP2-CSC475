@@ -11,6 +11,6 @@ Build: `latexmk -pdf main.tex` (or upload this folder to Overleaf). **Every memb
 | `references.bib` | Anyone (add entries, then `\cite{key}` them) |
 | `figs/vibe_space.pdf` | The 3D plot of the demo scores (keep or drop) |
 
-Everything in red `[TODO: Name: ...]` must be filled in or deleted before submitting. Numbers for Tables 3 and 4 come from `Evaluation/song_labels.csv` and `Evaluation/photo_picks.csv`.
+Everything in red `[TODO: Name: ...]` must be filled in or deleted before submitting. Numbers for Tables 3 and 4 come from `Evaluation/song_labels.xlsx` and `Evaluation/photo_picks.xlsx`.
 
 Template files in `template/` come from https://github.com/ismir/paper_templates (2024) — don't edit them.

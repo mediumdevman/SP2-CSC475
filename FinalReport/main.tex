@@ -9,7 +9,7 @@
 %        sections/role_brooklynn.tex
 %        sections/role_jaiya.tex
 %   * Results for Tables 3 and 4 come from the two spreadsheets in
-%     Evaluation/ (song_labels.csv, photo_picks.csv): copy the numbers in.
+%     Evaluation/ (song_labels.xlsx, photo_picks.xlsx): copy the numbers in.
 %   * Anything in red [TODO: ...] must be filled in or deleted before we
 %     submit. Search the PDF for "TODO".
 %   * Build:  latexmk -pdf main.tex   (or upload the folder to Overleaf)
@@ -331,8 +331,8 @@ answer: does it pick the song we would pick for a photo
 (\secref{sec:evalpicks})? Studies 2 and 3 use a library of 15 songs chosen to
 span genres and moods. Each of us rated independently, before looking at any
 system's scores or at the other ratings. The labels, system scores and every
-formula used are in two spreadsheets in the repository
-(\texttt{Evaluation/song\_labels.csv} and \texttt{Evaluation/photo\_picks.csv}),
+formula used are in two Excel workbooks in the repository
+(\texttt{Evaluation/song\_labels.xlsx} and \texttt{Evaluation/photo\_picks.xlsx}),
 so each number below can be checked by hand.
 
 \subsection{Study 1: Image Scorer vs.\ Labels}\label{sec:evalimg}
@@ -367,14 +367,13 @@ with labels from all three of us.}
 
 \subsection{Study 2: Song Scorers vs.\ Labels}\label{sec:evalsongs}
 
-Each rater labelled all 15 songs Low/Mid/High (0, 0.5, 1) on each axis
-after listening to them. The consensus label is the mean of our labels, rounded
-to the nearest of 0, 0.5 and 1. A system's score counts as an exact match if it
-falls in the same third of $[0,1]$ as the consensus label (below $1/3$ is Low,
-below $2/3$ is Mid). We also report the Pearson correlation $r$ between the
+Each rater scored all 15 songs from 0 to 1 on each axis after listening to
+them. The consensus label is the mean of our scores. A system's score counts as
+an exact match if it falls in the same third of $[0,1]$ as the consensus label
+(below $1/3$ is Low, below $2/3$ is Mid, otherwise High). We also report the Pearson correlation $r$ between the
 system's scores and the mean label, and a majority baseline that always predicts
-the most common consensus label (\tabref{tab:songs}). All three raters gave the
-same label for \todo{Brooklynn: x/15} songs on warmth, \todo{Brooklynn: x/15} on happiness
+the most common consensus label (\tabref{tab:songs}). All three raters' scores fell in
+the same third for \todo{Brooklynn: x/15} songs on warmth, \todo{Brooklynn: x/15} on happiness
 and \todo{Brooklynn: x/15} on energy, which bounds how well any system can agree with us.
 \todo{Brooklynn: 2--3 sentences: which system agrees best on which axis, and
 whether System~C beats A and B.}
@@ -398,7 +397,7 @@ Majority baseline    & --/15 &    & --/15 &    & --/15 &    \\
 \caption{Song scorers vs.\ our consensus labels on 15 songs, 3 raters.
 \emph{Exact}: the system's Low/Mid/High third matches the consensus label;
 $r$: Pearson correlation with the mean label. \todo{Brooklynn: copy the numbers
-from the summary rows of \texttt{song\_labels.csv}.}}
+from the summary rows of \texttt{song\_labels.xlsx}.}}
 \label{tab:songs}
 \end{table}
 
@@ -427,7 +426,7 @@ Random (expected)  & 0.7/10 & 0.7/10 & 0.7/10 & 2/30 \\
 \end{tabular}
 \caption{How often each system's top song for a photo is the song the rater
 chose (10 photos per rater, 30 in total, 15 songs). \todo{Jackson: copy the numbers from the TOTAL rows
-of \texttt{photo\_picks.csv}.}}
+of \texttt{photo\_picks.xlsx}.}}
 \label{tab:picks}
 \end{table}
 
