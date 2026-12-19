@@ -4,14 +4,15 @@ import torch
 import librosa
 import os
 import contextlib
-#from pydub import AudioSegment
+from pathlib import Path
 
-TEMPERATURE = 20
+TEMPERATURE = 10
 
 with open(os.devnull, "w") as devnull:
     with contextlib.redirect_stdout(devnull):
         model = laion_clap.CLAP_Module(enable_fusion=False, amodel= 'HTSAT-base')
-        model.load_ckpt("checkpoints/music_audioset_epoch_15_esc_90.14.pt") #pretrained checkpoint
+        CHECKPOINTS = Path(__file__).resolve().parent / "checkpoints"
+        model.load_ckpt(str(CHECKPOINTS / "music_audioset_epoch_15_esc_90.14.pt")) #pretrained checkpoint
 
 #zero-shot scoring
 
@@ -41,7 +42,8 @@ with torch.no_grad():
 
 
 #prompts_embed = [energy_embed, happy_embed, warm_embed]
-
+"Takes a path to an audio file and uses the default prompts, unless others are specified, to "
+"return a dict of vibe scores for warmth, happiness, and energy"
 def song_to_vector(audio_path, prompt_embeds=None):
 
     if prompt_embeds is None: 
@@ -49,8 +51,10 @@ def song_to_vector(audio_path, prompt_embeds=None):
 
     #chunk song into 10 sec segments 
     song, srate = librosa.load(audio_path, sr=48000, mono=True)
+    if song.size == 0:
+            raise ValueError(f"Audio file is empty: {audio_path}")
+    
     chunk_size = 10 * srate  # 10 seconds
-
     chunks = []
 
     for start in range(0, len(song), chunk_size):
@@ -89,6 +93,55 @@ def song_to_vector(audio_path, prompt_embeds=None):
             vibe_vector[cat] = probabilities[1].item()
 
     return vibe_vector
+
+"Takes a path to an audio file and uses the default prompts, unless others are specified, to "
+"return a dict of vibe scores for warmth, happiness, and energy and the CLAP embedding for the song"
+def song_to_vector_and_embedding(audio_path, prompt_embeds=None):
+
+    if prompt_embeds is None:
+        prompt_embeds = text_embeds
+
+    song, sample_rate = librosa.load(audio_path, sr=48000, mono=True)
+    if song.size == 0:
+        raise ValueError(f"Audio file is empty: {audio_path}")
+
+    chunk_size = 10 * sample_rate
+    chunks = []
+
+    for start in range(0, len(song), chunk_size):
+        segment = song[start:start + chunk_size]
+        if len(segment) < chunk_size:
+            segment = np.pad(segment, (0, chunk_size - len(segment)))
+        chunks.append(segment)
+
+    all_sims = {category: [] for category in prompt_embeds}
+    all_audio_embeddings = []
+
+    with torch.no_grad():
+        for chunk in chunks:
+            audio_tensor = torch.tensor(chunk, dtype=torch.float32)
+            audio_embedding = model.get_audio_embedding_from_data(x=[audio_tensor], use_tensor=True)
+            audio_embedding = torch.nn.functional.normalize(audio_embedding, dim=-1)
+            
+            all_audio_embeddings.append(audio_embedding.squeeze(0))
+
+            for category in prompt_embeds:
+                similarities = audio_embedding @ prompt_embeds[category].T
+                all_sims[category].append(similarities.squeeze(0))
+
+        vibe_vector = {}
+        for category in prompt_embeds:
+            average_similarities = torch.stack(all_sims[category]).mean(dim=0)
+            probabilities = torch.softmax(
+                average_similarities * TEMPERATURE, dim=0
+            )
+            vibe_vector[category] = probabilities[1].item()
+
+        # Average all segment embeddings to represent the whole song.
+        song_embedding = torch.stack(all_audio_embeddings).mean(dim=0)
+        song_embedding = torch.nn.functional.normalize(song_embedding, dim=0)
+
+    return vibe_vector, song_embedding.cpu().numpy().astype(float)
 
 if __name__ == "__main__":
   import sys
