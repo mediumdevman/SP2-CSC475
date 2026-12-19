@@ -459,14 +459,13 @@ Photo & $(w/h/e)$ & A & B & B$'$ \\
 P1 & 0.67/0.70/0.79 & Deja Vu & Tommy's Party & Roses \\
 P2 & 0.77/0.94/0.93 & Tap Out & Tommy's Party & Tommy's Party \\
 P3 & 0.54/0.54/0.20 & Roses & Fake Plastic Trees & Roses \\
-P4 & 0.33/0.12/0.06 & Tumbling Dice & Once A Day & Kiss Of Life \\
-P5 & 0.78/0.98/0.97 & Tap Out & Tommy's Party & Tommy's Party \\
+P4 & 0.23/0.12/0.06 & Roses & Kiss Of Life & Kiss Of Life \\
+P5 & 0.73/0.98/0.97 & Tap Out & Tommy's Party & Tommy's Party \\
 \bottomrule
 \end{tabular}
-\caption{Best song per demo photo for each system (15-song library, \texttt{demo.py}
-run of 14 December). A = CLAP zero-shot, B = librosa rules, B$'$ = librosa rules
-stretched to 0--1. \todo{Jackson: update if the photos are re-scored with the
-final prompts; add a C column if Brooklynn's scores are ready.}}
+\caption{Best song per demo photo for each system (15-song library, final prompts).
+A = CLAP zero-shot, B = librosa rules, B$'$ = librosa rules stretched to 0--1.
+\todo{Brooklynn: add a C column once Model C's scores are ready.}}
 \label{tab:demo}
 \end{table*}
 
@@ -475,7 +474,7 @@ final prompts; add a C column if Brooklynn's scores are ready.}}
 \includegraphics[width=\columnwidth]{figs/vibe_space.pdf}
 \caption{The 15 songs in vibe space under System~A (CLAP, left) and System~B
 (librosa rules, right), with the five demo photos (diamonds) and a dotted line
-to each photo's nearest song (photo scores from 14 December). System~B's songs cluster in the middle; System~A's
+to each photo's nearest song (photo scores from 14 December; P4 has since moved, see Table~\ref{tab:demo}). System~B's songs cluster in the middle; System~A's
 spread to the edges.}
 \label{fig:space}
 \end{figure}
