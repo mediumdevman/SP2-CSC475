@@ -4,7 +4,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import Ridge
 from sklearn.metrics import accuracy_score, mean_absolute_error, root_mean_squared_error
-from sklearn.model_selection import LeaveOneOut
+from sklearn.model_selection import KFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -115,7 +115,7 @@ class ModelC:
 
     def __init__(
         self,
-        ridge_alpha: float = 10.0,
+        ridge_alpha: float = 200.0,
         rf_n_estimators: int = 200,
         rf_max_depth=None,
         include_vibe_scores: bool = True,
@@ -131,20 +131,13 @@ class ModelC:
         self.rf_models = {}
 
     def _make_ridge(self):
-        return Pipeline(
-            [
-                ("scaler", StandardScaler()),
-                ("ridge", Ridge(alpha=self.ridge_alpha)),
-            ]
-        )
+        return Pipeline([("scaler", StandardScaler()),("ridge", Ridge(alpha=self.ridge_alpha))])
 
     def _make_rf(self):
-        return RandomForestClassifier(
-            n_estimators=self.rf_n_estimators,
-            max_depth=self.rf_max_depth,
-            random_state=self.random_state,
-            n_jobs=-1,
-        )
+        return RandomForestClassifier(n_estimators=self.rf_n_estimators,
+                                    max_depth=self.rf_max_depth,
+                                    random_state=self.random_state,
+                                    n_jobs=-1)
 
     def fit(self, X: np.ndarray, y_reg: dict, y_cls: dict):
         for ax in AXES:
@@ -169,42 +162,36 @@ class ModelC:
             rf_classes[ax] = self.rf_models[ax].predict(X_2d)
             rf_probs[ax] = self.rf_models[ax].predict_proba(X_2d)
 
-        return {
-            "ridge_score": ridge_scores,
+        return {"ridge_score": ridge_scores,
             "rf_class": rf_classes,
-            "rf_probabilities": rf_probs,
-        }
+            "rf_probabilities": rf_probs}
 
     def score_song(self, audio_path, prompt_embeds=None):
-        feats, vibe_vector, _ = build_feature_row(
-            audio_path,
-            include_vibe_scores=self.include_vibe_scores,
-            prompt_embeds=prompt_embeds,
-        )
+        feats, vibe_vector, _ = build_feature_row(audio_path,
+                                        include_vibe_scores=self.include_vibe_scores,
+                                        prompt_embeds=prompt_embeds)
         preds = self.predict_features(feats)
 
         # Return a 0-1 dict {"warmth": ..., "happiness": ..., "energy": ...}
         ridge_vector = {ax: float(preds["ridge_score"][ax][0]) for ax in AXES}
         rf_class_vector = {ax: str(preds["rf_class"][ax][0]) for ax in AXES}
 
-        return {
-            "ridge_vector": ridge_vector,
+        return {"ridge_vector": ridge_vector,
             "rf_class": rf_class_vector,
-            "clap_zero_shot_vector": vibe_vector,
-        }
+            "clap_zero_shot_vector": vibe_vector}
 
-
-def evaluate_loocv(X: np.ndarray, y_reg: dict, y_cls: dict, model_kwargs=None):
-    """Leave-one-out cross-validation for small labelled datasets."""
+"""K-fold CV for Ridge regression and Stratified K-fold CV for Random Forest."""
+def evaluate_cv(X: np.ndarray, y_reg: dict, y_cls: dict, n_splits: int = 5, random_state: int = 42, model_kwargs=None):
+    
     model_kwargs = model_kwargs or {}
-    loo = LeaveOneOut()
     summary = {}
 
     for ax in AXES:
+        # 1. Ridge regression: standard shuffled K-fold
+        kf = KFold(n_splits=n_splits, shuffle=True, random_state=random_state)
         reg_true, reg_pred = [], []
-        cls_true, cls_pred = [], []
 
-        for train_idx, test_idx in loo.split(X):
+        for train_idx, test_idx in kf.split(X):
             m = ModelC(**model_kwargs)
             m.fit(
                 X[train_idx],
@@ -212,10 +199,34 @@ def evaluate_loocv(X: np.ndarray, y_reg: dict, y_cls: dict, model_kwargs=None):
                 {k: v[train_idx] for k, v in y_cls.items()},
             )
             out = m.predict_features(X[test_idx])
-            reg_true.append(y_reg[ax][test_idx][0])
-            reg_pred.append(out["ridge_score"][ax][0])
-            cls_true.append(y_cls[ax][test_idx][0])
-            cls_pred.append(out["rf_class"][ax][0])
+            reg_true.extend(y_reg[ax][test_idx])
+            reg_pred.extend(out["ridge_score"][ax])
+
+        # 2. Random Forest: Stratified K-fold (preserves Low/Mid/High ratio)
+        y_cls_ax = y_cls[ax]
+        _, counts = np.unique(y_cls_ax, return_counts=True)
+        safe_splits = min(n_splits, int(counts.min()))
+
+        if safe_splits >= 2:
+            skf = StratifiedKFold(
+                n_splits=safe_splits, shuffle=True, random_state=random_state
+            )
+            splitter = skf.split(X, y_cls_ax)
+        else:
+            # Fallback if a class only has 1 sample
+            splitter = kf.split(X)
+
+        cls_true, cls_pred = [], []
+        for train_idx, test_idx in splitter:
+            m = ModelC(**model_kwargs)
+            m.fit(
+                X[train_idx],
+                {k: v[train_idx] for k, v in y_reg.items()},
+                {k: v[train_idx] for k, v in y_cls.items()},
+            )
+            out = m.predict_features(X[test_idx])
+            cls_true.extend(y_cls_ax[test_idx])
+            cls_pred.extend(out["rf_class"][ax])
 
         summary[ax] = {
             "ridge_mae": float(mean_absolute_error(reg_true, reg_pred)),
@@ -232,24 +243,25 @@ if __name__ == "__main__":
     AUDIO_ROOT = PROJ_ROOT.parent / "mtg_dataset" 
 
     if AUDIO_ROOT.exists() and CSV_PATH.exists():
-        X, y_reg, y_cls, valid_df = load_labeled_dataset(
-            CSV_PATH, audio_root=AUDIO_ROOT, include_vibe_scores=True
-        )
+        X, y_reg, y_cls, valid_df = load_labeled_dataset(CSV_PATH, audio_root=AUDIO_ROOT, include_vibe_scores=True)
         print(f"Loaded {len(valid_df)} tracks with feature matrix shape {X.shape}")
 
-        if len(valid_df) >= 2:
-            metrics = evaluate_loocv(X, y_reg, y_cls, model_kwargs={"ridge_alpha": 10.0})
-            for ax, m in metrics.items():
-                print(
-                    f"{ax:10s} -> Ridge MAE: {m['ridge_mae']:.3f}, "
-                    f"RMSE: {m['ridge_rmse']:.3f}, RF Acc: {m['rf_accuracy']:.2f}"
-                )
+        if len(valid_df) >= 5:
+            alphas = [20.0, 50.0, 100.0, 200.0, 500.0, 1000.0]
+            for alpha in alphas:
+                print(f"\nEvaluating Model C with ridge_alpha={alpha}...")
+                metrics = evaluate_cv(X, y_reg, y_cls, n_splits=5, model_kwargs={"ridge_alpha": alpha})
+                for ax, m in metrics.items():
+                    print(f"{ax:10s} -> Ridge MAE: {m['ridge_mae']:.3f}, "
+                        f"RMSE: {m['ridge_rmse']:.3f}, RF Acc: {m['rf_accuracy']:.2f}")
 
-        model_c = ModelC(ridge_alpha=10.0, include_vibe_scores=True).fit(X, y_reg, y_cls)
-        sample_path = AUDIO_ROOT / str(valid_df.iloc[0]["FILE_PATH"]).strip()
-        print("\nSample prediction:", model_c.score_song(sample_path))
+        model_c = ModelC(ridge_alpha=200.0, include_vibe_scores=True).fit(X, y_reg, y_cls)
+        sample_path = PROJ_ROOT / "Song" / "Pharrell_Williams-Happy.mp3"
+        print(f"\nSample prediction({sample_path}):", model_c.score_song(sample_path))
+        
+        sample_path = PROJ_ROOT / "Song" / "Radiohead-How_to_Disappear_Completely.mp3"
+        print(f"\nSample prediction({sample_path}):", model_c.score_song(sample_path))
+
     else:
-        print(
-            "Set AUDIO_ROOT to your MTG-Jamendo audio directory (e.g. '02/12102.mp3') "
-            "and run this script to train and evaluate Model C."
-        )
+        print("Set AUDIO_ROOT to your MTG-Jamendo audio directory (e.g. '02/12102.mp3') "
+            "and run this script to train and evaluate Model C.")

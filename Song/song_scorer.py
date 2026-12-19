@@ -42,7 +42,8 @@ with torch.no_grad():
 
 
 #prompts_embed = [energy_embed, happy_embed, warm_embed]
-
+"Takes a path to an audio file and uses the default prompts, unless others are specified, to "
+"return a dict of vibe scores for warmth, happiness, and energy"
 def song_to_vector(audio_path, prompt_embeds=None):
 
     if prompt_embeds is None: 
@@ -93,7 +94,8 @@ def song_to_vector(audio_path, prompt_embeds=None):
 
     return vibe_vector
 
-
+"Takes a path to an audio file and uses the default prompts, unless others are specified, to "
+"return a dict of vibe scores for warmth, happiness, and energy and the CLAP embedding for the song"
 def song_to_vector_and_embedding(audio_path, prompt_embeds=None):
 
     if prompt_embeds is None:
