@@ -330,8 +330,8 @@ if __name__ == "__main__":
 
         model_c = ModelC(ridge_alpha=200.0, include_vibe_scores=False).fit(X, y_reg, y_cls)
 
-        evaluate_sample_songs(model_c, sample_folder=PROJ_ROOT / "Samples",
-                            output_path=PROJ_ROOT / "Evaluation" / "demo_song_scores_c.csv")
+        #evaluate_sample_songs(model_c, sample_folder=PROJ_ROOT / "Samples",
+        #                    output_path=PROJ_ROOT / "Evaluation" / "demo_song_scores_c.csv")
         
         sample_path = PROJ_ROOT / "Song" / "Pharrell_Williams-Happy.mp3"
         print(f"\nSample prediction({sample_path}):", model_c.score_song(sample_path))
