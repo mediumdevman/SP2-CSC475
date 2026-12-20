@@ -303,10 +303,10 @@ classifier~\cite{breiman2001rf} on the Low/Mid/High classes, with standardised
 features. The training set includes 50 songs from MTG-Jamendo tracks~\cite{bogdanov2019jamendo}
 which were selected using the mood/theme tags so the set covers a range of moods.
 The alpha hyperparameter for ridge regression was tested over a number of values and 
-200.0 was found to be the best perfroming value and was set as the default. This was
+200.0 was found to be the best performing value and was set as the default. This was
 determined using 5-fold cross validation and evaluating the root mean squared error 
 for each alpha value. The number of trees in the random forest was set to 200, which
- is a common default value, and was evulated by its accuracy.
+ is a common default value, and was evaluated by its accuracy.
 
 \subsection{Database, Playlist Assembly and Demo (C6)}\label{sec:db}
 
@@ -326,11 +326,12 @@ song scores to span 0--1 on every axis (\emph{stretch}, used in
 % -----------------------------------------------------------------
 \section{Evaluation}\label{sec:eval}
 
-We evaluate three things: the image scorer against our labels
+We evaluate four things: the image scorer against our labels
 (\secref{sec:evalimg}), the song scorers against our labels
-(\secref{sec:evalsongs}), and the end-to-end question the system exists to
+(\secref{sec:evalsongs}), the end-to-end question the system exists to
 answer: does it pick the song we would pick for a photo
-(\secref{sec:evalpicks})? Studies 2 and 3 use a library of 15 songs chosen to
+(\secref{sec:evalpicks})? Finally, we ask which system's pick listeners outside
+the team prefer (\secref{sec:evallisten}). Studies 2 and 3 use a library of 15 songs chosen to
 span genres and moods. Each of us rated independently, before looking at any
 system's scores or at the other ratings. The labels, system scores and every
 formula used are in two Excel workbooks in the repository
@@ -379,7 +380,7 @@ system's scores and the mean label, and a majority baseline that always predicts
 the most common consensus label (\tabref{tab:songs}). All three raters' scores fell in
 the same third for 12/15 songs on warmth, 12/15 on happiness
 and 11/15 on energy, which bounds how well any system can agree with us.
-All three models matched the labels on 9/15 songs for warmth, and A and B matched 10/15 songs
+All three models matched the labels on 9/15 songs for warmth, and A and C matched 10/15 songs
 for energy, although not for the same songs. Happiness proved most difficult for System~C
  with 3/10 matches. The most consistent system was System~B, which matched the labels on 
  8/15 songs for energy and 9/15 songs for warmth and 10/15 songs for happiness.
