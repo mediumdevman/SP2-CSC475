@@ -15,7 +15,8 @@ music checkpoint and whole-song chunking (\secref{sec:clap}), plus
 embedding. \texttt{Model\_C/train\_model.py}: ridge regression and random forest
 models over librosa features, CLAP embeddings and CLAP scores
 (\secref{sec:modelc}). The labelling protocol and the labelled MTG-Jamendo seed
-set. \todo{Brooklynn: anything else, e.g.\ final presentation, Study 2 coordination.}
+set. Put together and rehearsed the final presentation with the team. Organized the
+listening test as well as collected and analyzed the results.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -23,13 +24,13 @@ set. \todo{Brooklynn: anything else, e.g.\ final presentation, Study 2 coordinat
 \toprule
 ID & Tier & Performance indicator & Status \\
 \midrule
-D1 & Basic    & Labelling protocol with rating scale and example songs & \stDone \\
-D2 & Basic    & Labelling tool that plays a clip and saves ratings & \todo{Brooklynn: Brooklynn} \\
-D3 & Basic    & CLAP zero-shot scores and embeddings for every song & \stDone \\
-D5 & Expected & $\sim$100-song seed set; coordinate labelling by all 3 & \todo{Brooklynn: Brooklynn} \\
-D6 & Expected & Model ratings vs.\ group ratings & \todo{Brooklynn: Brooklynn} \\
-D7 & Expected & Compare Systems A, B and C & \todo{Brooklynn: Brooklynn} \\
-D8 & Expected & Compare ridge, random forest; feature importance & \todo{Brooklynn: Brooklynn} \\
+D1 & Basic    & Labelling protocol with rating scale and example songs & Done \\
+D2 & Basic    & Labelling tool that plays a clip and saves ratings & Done\\
+D3 & Basic    & CLAP zero-shot scores and embeddings for every song & Done \\
+D5 & Expected & $\sim$100-song seed set & Partially Done (50 songs) \\
+D6 & Expected & Model ratings vs.\ group ratings & Done\\
+D7 & Expected & Compare Systems A, B and C & Done \\
+D8 & Expected & Compare ridge, random forest& Done \\
 D9 & Advanced & Train on a large dataset; compare with LLark & \stNone \\
 \bottomrule
 \end{tabular}
@@ -37,9 +38,14 @@ D9 & Advanced & Train on a large dataset; compare with LLark & \stNone \\
 \label{tab:pi_brooklynn}
 \end{table}
 
-\textbf{Notes on status.} \todo{Brooklynn: one line per item that is not Done: what was
-done instead, and why.}
+\textbf{Notes on status.} D9: Aquiring a large labelled dataset was not feasible, 
+so we trained on the 50 songs. Comparing with LLark was also not feasible because 
+LLark is not open-source and we could not get access to it.
 
-\textbf{Reflection.} \todo{Brooklynn: 2--4 sentences in your own words: the hardest part,
-what you learned about CLAP and training on few labels, and what you would do
-differently.}
+\textbf{Reflection.} One thing I would do differently is to spend more time on the
+ ridge regression. I would have liked to explore using it on just the librosa features,
+ as well collect a larger labelled dataset to train on. I would also love to see it further
+ developed to include a user interface because my friends and family were very interested in
+ trying it out for themselves. The most challenging part of the project was using multiple 
+ approaches that were new to me and finding a way to use them effectively. I learned a lot about
+ CLAP and how to integraate an open-source model into my own project.

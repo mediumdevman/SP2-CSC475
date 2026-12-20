@@ -296,16 +296,17 @@ scale $s=20$, chosen by comparing scales 10, 20 and 50 on two contrasting songs.
 
 \subsection{Learned Song Model (C4, C5, System C)}\label{sec:modelc}
 
-\todo{Brooklynn: describe Model C as built in \texttt{Model\_C/train\_model.py}.}
-Each song is represented by its eight librosa features, its 512-dimensional
-CLAP embedding averaged over chunks, and optionally its three CLAP zero-shot
-scores. For each axis we train ridge regression~\cite{hoerl1970ridge} on labels
+Each song is represented by its eight librosa features and its 512-dimensional
+CLAP embedding averaged over chunks. For each axis we train ridge regression~\cite{hoerl1970ridge} on labels
 mapped to Low\,=\,0, Mid\,=\,0.5, High\,=\,1 and a random forest
 classifier~\cite{breiman2001rf} on the Low/Mid/High classes, with standardised
-features. Labels come from MTG-Jamendo tracks~\cite{bogdanov2019jamendo}
-selected with its mood/theme tags so the set covers a range of moods.
-\todo{Brooklynn: number of labelled training songs; validation method (leave-one-out?);
-ridge alpha and forest size used; what was learned from feature importances.}
+features. The training set includes 50 songs from MTG-Jamendo tracks~\cite{bogdanov2019jamendo}
+which were selected using the mood/theme tags so the set covers a range of moods.
+The alpha hyperparameter for ridge regression was tested over a number of values and 
+200.0 was found to be the best perfroming value and was set as the default. This was
+determined using 5-fold cross validation and evaluating the root mean squared error 
+for each alpha value. The number of trees in the random forest was set to 200, which
+ is a common default value, and was evulated by its accuracy.
 
 \subsection{Database, Playlist Assembly and Demo (C6)}\label{sec:db}
 
@@ -334,7 +335,8 @@ span genres and moods. Each of us rated independently, before looking at any
 system's scores or at the other ratings. The labels, system scores and every
 formula used are in two Excel workbooks in the repository
 (\texttt{Evaluation/song\_labels.xlsx} and \texttt{Evaluation/photo\_picks.xlsx}),
-so each number below can be checked by hand.
+so each number below can be checked by hand. We also performed a listening test
+on 10 images where each System chose its top song for each image.
 
 \subsection{Study 1: Image Scorer vs.\ Labels}\label{sec:evalimg}
 
@@ -377,8 +379,10 @@ system's scores and the mean label, and a majority baseline that always predicts
 the most common consensus label (\tabref{tab:songs}). All three raters' scores fell in
 the same third for 12/15 songs on warmth, 12/15 on happiness
 and 11/15 on energy, which bounds how well any system can agree with us.
-\todo{Brooklynn: 2--3 sentences: which system agrees best on which axis, and
-whether System~C beats A and B.}
+All three models matched the labels on 9/15 songs for warmth, and A and B matched 10/15 songs
+for energy, although not for the same songs. Happiness proved most difficult for System~C
+ with 3/10 matches. The most consistent system was System~B, which matched the labels on 
+ 8/15 songs for energy and 9/15 songs for warmth and 10/15 songs for happiness.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -431,6 +435,16 @@ Random (expected)  & 0.7/10 & 0.7/10 & 0.7/10 & 2/30 \\
 chose (10 photos per rater, 30 in total, 15 songs).}
 \label{tab:picks}
 \end{table}
+
+\subsection{Study 4: Listening Test}\label{sec:evallisten}
+The listening test consisted of 4 people listening to the 3 songs
+that were chosen by the Systems for each image, and each person was asked to choose
+which song they felt best matched the image. Over the 10 images, System~A's song was 
+chosen 23 times, System~B's song was chosen 7 times, and System~C's song was chosen 13 times.
+Even though System~B performed the best in Study 2, it was the least preferred system
+in this listening test. This could be due to the subjectivity that comes from both the 
+image and the song and how each person interprets the mood when both are put together.
+
 
 \subsection{Case Study: Five Demo Photos}\label{sec:case}
 
@@ -491,7 +505,8 @@ The pipeline works end to end, and the evaluation points to where each part
 falls short. Zero-shot CLIP is a usable photo scorer once prompts are designed
 per axis and routed by scene type, and real weather measurably helps warmth.
 On the song side, hand-set rules are interpretable but cautious, CLAP is
-expressive but over-confident, and \todo{Brooklynn: System~C result}. The happiness rule
+expressive but over-confident, and System~C was not able to improve upon CLAP by 
+adding librosa features. The happiness rule
 leans on major vs.\ minor mode (45\% of the score), which is a weak cue for
 modern pop and reggaeton.
 
